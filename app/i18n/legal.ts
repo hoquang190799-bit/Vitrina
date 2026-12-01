@@ -1,0 +1,84 @@
+/* =============================================================
+ * Legal pages (Terms, Privacy, Refunds) in Spanish and English.
+ * ⚠️ TEMPLATE: review with a lawyer before launch, and replace
+ *   {name}, {legal} and {email} values in shared/catalog.ts (SITE).
+ * Payment providers (Dodo Payments) require these pages to approve
+ * your account, and Meta ads link to them too.
+ * ============================================================= */
+type Doc = { title: string; updated: string; sections: { h: string; p: string }[] };
+type Docs = Record<'terms' | 'privacy' | 'refunds', Doc>;
+
+export const LEGAL: Record<'es' | 'en', Docs> = {
+  es: {
+    terms: {
+      title: 'Términos y condiciones',
+      updated: 'Última actualización: diciembre de 2026',
+      sections: [
+        { h: '1. El servicio', p: '{name} es una herramienta en línea que genera fotos de producto con inteligencia artificial a partir de las imágenes de prendas que subes. El servicio es operado por {legal}.' },
+        { h: '2. Tu cuenta', p: 'Ingresas con tu cuenta de Google o con un código enviado a tu correo. Eres responsable de la actividad de tu cuenta y de mantener tu acceso seguro.' },
+        { h: '3. Créditos y pagos', p: 'Cada crédito permite una generación de 3 fotos. Los créditos se compran mediante pago único (sin suscripción) procesado por Dodo Payments, que actúa como vendedor registrado (merchant of record) y gestiona los impuestos aplicables. Los créditos no vencen mientras el servicio esté activo.' },
+        { h: '4. Tu contenido', p: 'Solo puedes subir imágenes de productos que te pertenecen o que tienes derecho a usar. No subas fotos de personas reales sin su consentimiento ni contenido ilegal u ofensivo.' },
+        { h: '5. Fotos generadas', p: 'Puedes usar las fotos que generas para promocionar y vender tus productos (redes sociales, avisos, catálogo y sitio web). Las fotos son creadas por IA: revisa que representen fielmente tu producto antes de publicarlas. No debes usarlas para engañar a tus clientes sobre las características del producto.' },
+        { h: '6. Limitación de responsabilidad', p: 'El servicio se entrega "tal cual". La IA puede producir resultados imperfectos. Si una generación falla, devolvemos el crédito automáticamente.' },
+        { h: '7. Contacto', p: 'Para cualquier consulta escríbenos a {email}.' },
+      ],
+    },
+    privacy: {
+      title: 'Política de privacidad',
+      updated: 'Última actualización: diciembre de 2026',
+      sections: [
+        { h: 'Qué datos recopilamos', p: 'Tu nombre, correo electrónico y foto de perfil de Google; las imágenes que subes y las fotos generadas; y tu saldo de créditos e historial de compras. No guardamos datos de tu tarjeta: los pagos los procesa Dodo Payments.' },
+        { h: 'Para qué los usamos', p: 'Para darte acceso a tu cuenta, generar y guardar tus fotos, registrar tus créditos y responder tus consultas.' },
+        { h: 'Con quién los compartimos', p: 'Con proveedores necesarios para operar el servicio: Google (inicio de sesión), Resend (envío del código de acceso por correo), Supabase (almacenamiento de datos), Cloudflare (alojamiento), FASHN AI (generación de imágenes) y Dodo Payments (pagos). No vendemos tus datos.' },
+        { h: 'Tus derechos', p: 'De acuerdo con la legislación de protección de datos personales aplicable en tu país, puedes pedir acceso, rectificación o eliminación de tus datos escribiendo a {email}.' },
+        { h: 'Conservación', p: 'Guardamos tus fotos mientras tu cuenta esté activa o hasta que pidas eliminarlas.' },
+      ],
+    },
+    refunds: {
+      title: 'Política de reembolsos',
+      updated: 'Última actualización: diciembre de 2026',
+      sections: [
+        { h: 'Generaciones fallidas', p: 'Si la IA no logra crear tus fotos, el crédito se devuelve automáticamente a tu cuenta.' },
+        { h: 'Créditos sin usar', p: 'Puedes pedir el reembolso de un pack si no has usado ninguno de sus créditos, dentro de los 14 días posteriores a la compra.' },
+        { h: 'Resultados insatisfactorios', p: 'Si una generación salió con problemas claros (por ejemplo, la prenda no corresponde), escríbenos con el detalle y te devolvemos el crédito.' },
+        { h: 'Cómo solicitarlo', p: 'Escribe a {email} con el correo de tu cuenta y la fecha de compra. Los reembolsos se procesan a través de Dodo Payments al mismo medio de pago.' },
+      ],
+    },
+  },
+  en: {
+    terms: {
+      title: 'Terms & conditions',
+      updated: 'Last updated: December 2026',
+      sections: [
+        { h: '1. The service', p: '{name} is an online tool that generates AI product photos from the garment images you upload. The service is operated by {legal}.' },
+        { h: '2. Your account', p: 'You sign in with your Google account or with a code sent to your email. You are responsible for activity on your account and for keeping your access secure.' },
+        { h: '3. Credits and payments', p: 'Each credit allows one generation of 3 photos. Credits are bought with a one-time payment (no subscription) processed by Dodo Payments, which acts as merchant of record and handles applicable taxes. Credits do not expire while the service is active.' },
+        { h: '4. Your content', p: 'Only upload images of products you own or have the right to use. Do not upload photos of real people without consent, or illegal or offensive content.' },
+        { h: '5. Generated photos', p: 'You may use the photos you generate to promote and sell your products (social media, ads, catalog and website). Photos are AI-generated: check that they faithfully represent your product before posting. Do not use them to mislead customers about product features.' },
+        { h: '6. Limitation of liability', p: 'The service is provided "as is". AI may produce imperfect results. If a generation fails, the credit is refunded automatically.' },
+        { h: '7. Contact', p: 'For any question, write to {email}.' },
+      ],
+    },
+    privacy: {
+      title: 'Privacy policy',
+      updated: 'Last updated: December 2026',
+      sections: [
+        { h: 'What we collect', p: 'Your Google name, email and profile photo; the images you upload and the photos generated; and your credit balance and purchase history. We do not store card details: payments are processed by Dodo Payments.' },
+        { h: 'How we use it', p: 'To give you access to your account, generate and store your photos, keep track of your credits and answer your questions.' },
+        { h: 'Who we share it with', p: 'Providers needed to run the service: Google (sign-in), Resend (sign-in code emails), Supabase (data storage), Cloudflare (hosting), FASHN AI (image generation) and Dodo Payments (payments). We do not sell your data.' },
+        { h: 'Your rights', p: 'Under the personal data protection law that applies in your country, you can request access, correction or deletion of your data by writing to {email}.' },
+        { h: 'Retention', p: 'We keep your photos while your account is active or until you ask us to delete them.' },
+      ],
+    },
+    refunds: {
+      title: 'Refund policy',
+      updated: 'Last updated: December 2026',
+      sections: [
+        { h: 'Failed generations', p: 'If the AI can’t create your photos, the credit is returned to your account automatically.' },
+        { h: 'Unused credits', p: 'You can request a refund for a pack if none of its credits have been used, within 14 days of purchase.' },
+        { h: 'Unsatisfactory results', p: 'If a generation has clear problems (for example, the garment doesn’t match), write to us with details and we will return the credit.' },
+        { h: 'How to request', p: 'Write to {email} with your account email and purchase date. Refunds are processed through Dodo Payments to the original payment method.' },
+      ],
+    },
+  },
+};

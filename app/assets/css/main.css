@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/* =============================================================
+ * Vitrina design tokens
+ * Warm terracotta (Latin American clay/copper tones) on a soft sand
+ * background: friendly, local, trustworthy. Use as bg-brand-600 etc.
+ * ============================================================= */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-500: #ea580c;
+  --color-brand-600: #c2410c; /* primary */
+  --color-brand-700: #9a3412;
+  --color-brand-800: #7c2d12;
+
+  --color-sand: #fbf7f2; /* page background */
+  --color-ink: #1c1917; /* main text */
+}
+
+html,
+body {
+  background: var(--color-sand);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Big, friendly buttons used across the app */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.85rem 1.5rem;
+  font-weight: 700;
+  transition: background-color 0.15s, transform 0.1s, box-shadow 0.15s;
+  &:active {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+@utility card {
+  border-radius: 1.5rem;
+  background: #fff;
+  border: 1px solid rgb(231 229 228);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 8px 24px -12px rgb(28 25 23 / 0.08);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Sticky bottom bar respects the iPhone home indicator */
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Indeterminate progress bar (studio "working" screen) */
+@keyframes slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
