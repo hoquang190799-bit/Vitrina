@@ -19,6 +19,11 @@ create table if not exists public.accounts (
   last_login_at        timestamptz
 );
 
+-- Email + password sign-in (Google-only accounts have no password_hash).
+alter table public.accounts add column if not exists password_hash text;          -- scrypt hash, never the password
+alter table public.accounts add column if not exists failed_logins integer not null default 0;
+alter table public.accounts add column if not exists locked_until  timestamptz;   -- 15 min lock after 5 wrong passwords
+
 -- ---------- One row per "Create 3 photos" click ----------
 create table if not exists public.jobs (
   id          uuid primary key,
@@ -36,6 +41,8 @@ create table if not exists public.jobs (
   finished_at timestamptz
 );
 create index if not exists jobs_email_created_idx on public.jobs (email, created_at desc);
+-- Extra job details (model/background choice, multi-step AI progress) as JSON.
+alter table public.jobs add column if not exists meta jsonb not null default '{}'::jsonb;
 
 -- ---------- Dodo Payments (each payment credited exactly once) ----------
 create table if not exists public.payments (

@@ -2,16 +2,16 @@
 /* =============================================================
  * Studio: the tool itself, in 3 simple steps
  *   1. Sube tu prenda     (photo upload, compressed in the browser)
- *   2. Modelo + escenario (one tap each, no prompts)
+ *   2. Modelo + fondo     (AI model, catalog model or own photo; preset or own background)
  *   3. Descuento          (optional, drawn later as a sticker)
  * Then "Crear 3 fotos" → wait ~20–60 s → results.
  * ============================================================= */
-import { DISCOUNT_CHOICES, MAX_DISCOUNT, MODELS, SCENES } from '#shared/catalog';
-import type { Job } from '#shared/types';
+import { BACKGROUNDS, DISCOUNT_CHOICES, MAX_DISCOUNT, MODELS, PRESET_MODELS } from '#shared/catalog';
+import type { BackgroundChoice, Job, ModelChoice } from '#shared/types';
 
 definePageMeta({ middleware: 'auth' });
 
-const { t, tm, loc } = useLocale();
+const { t, tm } = useLocale();
 const route = useRoute();
 const { account, status, nextGeneration, refresh } = useAccount();
 const { openBuy } = useBuyModal();
@@ -36,23 +36,35 @@ async function onFile(event: Event) {
   preparing.value = false;
 }
 
-/* ---------- Step 2: model + scene (remembered for next time) ---------- */
-const PREFS_KEY = 'vitrina:last-choice';
-const modelId = ref(MODELS[0]!.id);
-const sceneId = ref(SCENES[0]!.id);
+/* ---------- Step 2: model + background (remembered for next time, except uploads) ---------- */
+const PREFS_KEY = 'vitrina:last-choice-v2';
+const model = ref<ModelChoice>({ type: 'ai', id: MODELS[0]!.id });
+const modelFile = ref<Blob | null>(null);
+const background = ref<BackgroundChoice>({ type: 'preset', id: BACKGROUNDS[0]!.id });
+const backgroundFile = ref<Blob | null>(null);
+
 onMounted(() => {
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-    if (MODELS.some((m) => m.id === saved.modelId)) modelId.value = saved.modelId;
-    if (SCENES.some((s) => s.id === saved.sceneId)) sceneId.value = saved.sceneId;
+    const m = saved.model as ModelChoice | undefined;
+    if (m?.type === 'ai' && MODELS.some((x) => x.id === m.id)) model.value = m;
+    if (m?.type === 'preset' && PRESET_MODELS.some((x) => x.id === m.id && x.ready)) model.value = m;
+    const b = saved.background as BackgroundChoice | undefined;
+    if (b?.type === 'preset' && BACKGROUNDS.some((x) => x.id === b.id)) background.value = b;
   } catch {
     /* storage blocked: use defaults */
   }
   if (route.query.buy) openBuy();
 });
-watch([modelId, sceneId], () => {
+watch([model, background], () => {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ modelId: modelId.value, sceneId: sceneId.value }));
+    localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({
+        model: model.value.type === 'upload' ? null : model.value,
+        background: background.value.type === 'upload' ? null : background.value,
+      })
+    );
   } catch {
     /* ignore */
   }
@@ -99,10 +111,23 @@ async function generate() {
     return;
   }
 
+  if (model.value.type === 'upload' && !modelFile.value) {
+    error.value = t('errors.NO_MODEL_PHOTO');
+    return;
+  }
+  if (background.value.type === 'upload' && !backgroundFile.value) {
+    error.value = t('errors.NO_BACKGROUND_PHOTO');
+    return;
+  }
+
   const form = new FormData();
   form.append('image', photo.value, 'garment.jpg');
-  form.append('modelId', modelId.value);
-  form.append('sceneId', sceneId.value);
+  form.append('modelType', model.value.type);
+  form.append('modelId', model.value.id);
+  if (model.value.type === 'upload') form.append('modelPhoto', modelFile.value!, 'model.jpg');
+  form.append('backgroundType', background.value.type);
+  form.append('backgroundId', background.value.id);
+  if (background.value.type === 'upload') form.append('backgroundPhoto', backgroundFile.value!, 'background.jpg');
   if (discount.value) form.append('discount', String(discount.value));
 
   generating.value = true;
@@ -240,42 +265,11 @@ onBeforeUnmount(() => {
           {{ t('studio.step2') }}
         </h2>
 
-        <p class="mt-4 text-sm font-bold text-stone-600">{{ t('studio.model') }}</p>
-        <div class="mt-2 flex flex-wrap gap-2" role="radiogroup">
-          <button
-            v-for="m in MODELS"
-            :key="m.id"
-            type="button"
-            role="radio"
-            :aria-checked="modelId === m.id"
-            class="rounded-full px-5 py-2.5 text-sm font-bold ring-1 transition"
-            :class="modelId === m.id ? 'bg-stone-900 text-white ring-stone-900' : 'bg-white text-stone-700 ring-stone-300 hover:bg-stone-50'"
-            @click="modelId = m.id"
-          >
-            {{ loc(m.label) }}
-          </button>
+        <div class="mt-4">
+          <ModelPicker v-model="model" v-model:file="modelFile" />
         </div>
-
-        <p class="mt-5 text-sm font-bold text-stone-600">{{ t('studio.scene') }}</p>
-        <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup">
-          <button
-            v-for="s in SCENES"
-            :key="s.id"
-            type="button"
-            role="radio"
-            :aria-checked="sceneId === s.id"
-            class="overflow-hidden rounded-2xl text-left ring-2 transition"
-            :class="sceneId === s.id ? 'ring-brand-600' : 'ring-transparent hover:ring-stone-300'"
-            @click="sceneId = s.id"
-          >
-            <span class="relative block h-20" :style="{ background: `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})` }">
-              <AppIcon v-if="sceneId === s.id" name="check" class="absolute right-2 top-2 h-6 w-6 rounded-full bg-brand-600 p-1 text-white" />
-            </span>
-            <span class="block bg-white px-3 py-2">
-              <span class="block text-sm font-bold">{{ loc(s.label) }}</span>
-              <span class="block truncate text-xs text-stone-500">{{ loc(s.hint) }}</span>
-            </span>
-          </button>
+        <div class="mt-6 border-t border-stone-100 pt-5">
+          <BackgroundPicker v-model="background" v-model:file="backgroundFile" />
         </div>
       </section>
 

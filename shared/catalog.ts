@@ -5,6 +5,8 @@
  * models and scenes. Import with '#shared/catalog'.
  * ============================================================= */
 
+import presetModels from './preset-models.json';
+
 export type Lang = 'es' | 'en';
 export type Localized = Record<Lang, string>;
 
@@ -43,7 +45,7 @@ export const PACKS: Pack[] = [
 
 export const packById = (id: string) => PACKS.find((p) => p.id === id);
 
-/* ---------- Models (who wears the garment) ----------
+/* ---------- AI models (no photo: the AI invents the person) ----------
  * `prompt` is sent to the AI in English.
  */
 export interface ModelPreset {
@@ -70,73 +72,58 @@ export const MODELS: ModelPreset[] = [
   },
 ];
 
-/* ---------- Scenes (where the photo is taken) ----------
- * `colors` paint the scene card in the UI (no image files needed).
+/* ---------- Catalog models: AI-generated people with a photo ----------
+ * Defined in shared/preset-models.json. Photos are created once with
+ * `npm run presets:models` (FASHN model-create) and saved to
+ * public/presets/models/<id>.jpg; the script then sets "ready": true.
+ * Only ready models are shown to shoppers.
  */
-export interface ScenePreset {
+export interface PresetModel {
+  id: string;
+  name: string;
+  label: Localized;
+  prompt: string;
+  ready: boolean;
+}
+
+export const PRESET_MODELS: PresetModel[] = presetModels as PresetModel[];
+export const presetModelImage = (id: string) => `/presets/models/${id}.jpg`;
+
+/* ---------- Backgrounds (photos in public/presets/backgrounds/) ----------
+ * Shops can also upload their own background.
+ * `prompt` helps the AI blend the model into the scene (sent in English).
+ */
+export interface BackgroundPreset {
   id: string;
   label: Localized;
-  hint: Localized;
-  colors: [string, string];
+  image: string;
   prompt: string;
 }
 
-export const SCENES: ScenePreset[] = [
+export const BACKGROUNDS: BackgroundPreset[] = [
   {
-    id: 'studio-white',
+    id: 'estudio-blanco',
     label: { es: 'Estudio blanco', en: 'White studio' },
-    hint: { es: 'Limpio, ideal para catálogo', en: 'Clean, catalog style' },
-    colors: ['#F8FAFC', '#E2E8F0'],
-    prompt: 'clean seamless white photo studio background, soft even studio lighting',
+    image: '/presets/backgrounds/estudio-blanco.jpg',
+    prompt: 'seamless white photo studio backdrop, soft even studio lighting',
   },
   {
-    id: 'studio-warm',
-    label: { es: 'Estudio cálido', en: 'Warm studio' },
-    hint: { es: 'Beige, elegante', en: 'Beige, elegant' },
-    colors: ['#F5E6D3', '#E7C9A9'],
-    prompt: 'minimal studio with a warm beige backdrop, soft diffused light, elegant mood',
+    id: 'estudio-beige',
+    label: { es: 'Estudio beige', en: 'Beige studio' },
+    image: '/presets/backgrounds/estudio-beige.jpg',
+    prompt: 'seamless warm beige studio backdrop, soft diffused lighting',
   },
   {
-    id: 'city',
-    label: { es: 'Ciudad', en: 'City street' },
-    hint: { es: 'Calle con estilo urbano', en: 'Urban street style' },
-    colors: ['#CBD5E1', '#64748B'],
-    prompt: 'stylish Latin American city street with classic facades, natural daylight, street-style fashion photo',
+    id: 'estudio-terracota',
+    label: { es: 'Estudio terracota', en: 'Terracotta studio' },
+    image: '/presets/backgrounds/estudio-terracota.jpg',
+    prompt: 'seamless terracotta-colored studio backdrop, warm soft lighting',
   },
   {
-    id: 'cafe',
-    label: { es: 'Café', en: 'Café' },
-    hint: { es: 'Acogedor, lifestyle', en: 'Cozy lifestyle' },
-    colors: ['#E8D5C4', '#A47551'],
-    prompt: 'cozy modern café interior with warm wood and plants, soft window light, lifestyle photo',
-  },
-  {
-    id: 'beach',
-    label: { es: 'Playa', en: 'Beach' },
-    hint: { es: 'Verano, mar y sol', en: 'Summer, sea and sun' },
-    colors: ['#BAE6FD', '#FDE68A'],
-    prompt: 'sunny beach promenade by the sea, golden hour light, summer mood',
-  },
-  {
-    id: 'park',
-    label: { es: 'Parque', en: 'Park' },
-    hint: { es: 'Verde y natural', en: 'Green and natural' },
-    colors: ['#D9F99D', '#4D7C0F'],
-    prompt: 'green urban park with trees and soft natural daylight, fresh relaxed mood',
-  },
-  {
-    id: 'boutique',
-    label: { es: 'Boutique', en: 'Boutique' },
-    hint: { es: 'Interior de tienda', en: 'Store interior' },
-    colors: ['#FCE7F3', '#BE185D'],
-    prompt: 'chic boutique clothing store interior with racks and warm lighting, editorial look',
-  },
-  {
-    id: 'night',
-    label: { es: 'Noche', en: 'Night out' },
-    hint: { es: 'Luces de ciudad, fiesta', en: 'City lights, party' },
-    colors: ['#312E81', '#F472B6'],
-    prompt: 'evening city scene with warm bokeh lights, night-out fashion mood',
+    id: 'calle-santiago',
+    label: { es: 'Calle', en: 'Street' },
+    image: '/presets/backgrounds/calle-santiago.jpg',
+    prompt: 'sunny city sidewalk with trees and an iron fence, natural daylight, street-style photo',
   },
 ];
 

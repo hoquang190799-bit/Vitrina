@@ -25,6 +25,7 @@ type JobRow = {
   id: string; email: string; status: Job['status']; model_id: string; scene_id: string; discount: number | null;
   paid: boolean; outputs: number; error_code: string | null; fashn_id: string | null; demo: boolean;
   created_at: string; finished_at: string | null;
+  meta: { pipeline?: Job['pipeline']; stage?: Job['stage']; cutoutIds?: string[] } | null;
 };
 
 const toAccount = (r: AccountRow): Account => ({
@@ -38,10 +39,15 @@ const toJob = (r: JobRow): Job => ({
   id: r.id, email: r.email, status: r.status, modelId: r.model_id, sceneId: r.scene_id, discount: r.discount,
   paid: r.paid, outputs: r.outputs, errorCode: r.error_code ?? undefined, fashnId: r.fashn_id ?? undefined,
   demo: r.demo, createdAt: r.created_at, finishedAt: r.finished_at ?? undefined,
+  pipeline: r.meta?.pipeline, stage: r.meta?.stage, cutoutIds: r.meta?.cutoutIds,
 });
+
+const jobMeta = (j: Partial<Job>) => ({ pipeline: j.pipeline, stage: j.stage, cutoutIds: j.cutoutIds });
 
 function jobPatchToRow(p: Partial<Job>): Partial<JobRow> {
   const row: Partial<JobRow> = {};
+  // Callers send pipeline + stage + cutoutIds together when the AI progress changes.
+  if (p.pipeline !== undefined || p.stage !== undefined || p.cutoutIds !== undefined) row.meta = jobMeta(p);
   if (p.status !== undefined) row.status = p.status;
   if (p.outputs !== undefined) row.outputs = p.outputs;
   if (p.errorCode !== undefined) row.error_code = p.errorCode;
@@ -124,6 +130,7 @@ export function createSupabaseStore(event?: H3Event): Store {
           id: job.id, email: job.email, status: job.status, model_id: job.modelId, scene_id: job.sceneId,
           discount: job.discount, paid: job.paid, outputs: job.outputs, error_code: job.errorCode ?? null,
           fashn_id: job.fashnId ?? null, demo: job.demo, created_at: job.createdAt, finished_at: job.finishedAt ?? null,
+          meta: jobMeta(job),
         }),
         'create job'
       );
@@ -176,6 +183,23 @@ export function createSupabaseStore(event?: H3Event): Store {
 
     async refundPayment(paymentId) {
       return Boolean(check(await sb.rpc('refund_payment', { p_payment_id: paymentId }), 'refund payment'));
+    },
+
+    async getCredentials(email) {
+      const r = check(
+        await sb.from('accounts').select('password_hash, failed_logins, locked_until').eq('email', email).maybeSingle(),
+        'get credentials'
+      ) as any;
+      if (!r) return null;
+      return { passwordHash: r.password_hash, failedLogins: r.failed_logins ?? 0, lockedUntil: r.locked_until };
+    },
+
+    async updateCredentials(email, patch) {
+      const row: Record<string, unknown> = {};
+      if (patch.passwordHash !== undefined) row.password_hash = patch.passwordHash;
+      if (patch.failedLogins !== undefined) row.failed_logins = patch.failedLogins;
+      if (patch.lockedUntil !== undefined) row.locked_until = patch.lockedUntil;
+      check(await sb.from('accounts').update(row).eq('email', email), 'update credentials');
     },
 
     async getLoginCode(email) {

@@ -6,9 +6,9 @@
  *     Instagram/Facebook in-app browser where Google is blocked)
  * Same email = same account, whichever method is used.
  * ============================================================= */
-const { t, lang } = useLocale();
+const { t } = useLocale();
 const route = useRoute();
-const { loggedIn, status, signInWithGoogle, sendEmailCode, verifyEmailCode } = useAccount();
+const { loggedIn, status, signInWithGoogle, registerWithPassword, loginWithPassword } = useAccount();
 const toMessage = useApiError();
 
 const redirect = computed(() => {
@@ -48,74 +48,40 @@ async function copyLink() {
   }
 }
 
-/* ---------- Email + code ---------- */
-const step = ref<'email' | 'code'>('email');
+/* ---------- Email + password ---------- */
+const mode = ref<'login' | 'register'>(route.query.mode === 'register' ? 'register' : 'login');
 const email = ref('');
-const code = ref('');
+const password = ref('');
+const confirm = ref('');
+const showPassword = ref(false);
 const busy = ref(false);
 const emailError = ref('');
-const devCode = ref(''); // only in development without Resend
-const cooldown = ref(0);
-const codeInput = ref<HTMLInputElement | null>(null);
-let timer: ReturnType<typeof setInterval> | null = null;
 
-function startCooldown(seconds: number) {
-  cooldown.value = seconds;
-  if (timer) clearInterval(timer);
-  timer = setInterval(() => {
-    cooldown.value = Math.max(0, cooldown.value - 1);
-    if (!cooldown.value && timer) clearInterval(timer);
-  }, 1000);
-}
-onBeforeUnmount(() => timer && clearInterval(timer));
-
-async function sendCode() {
+function switchMode(next: 'login' | 'register') {
+  mode.value = next;
   emailError.value = '';
+  confirm.value = '';
+}
+
+async function submitEmail() {
+  emailError.value = '';
+  if (mode.value === 'register' && password.value !== confirm.value) {
+    emailError.value = t('login.mismatch');
+    return;
+  }
   busy.value = true;
   try {
-    const res = await sendEmailCode(email.value.trim(), lang.value);
-    devCode.value = res.devCode ?? '';
-    step.value = 'code';
-    code.value = '';
-    startCooldown(res.cooldown);
-    await nextTick();
-    codeInput.value?.focus();
+    if (mode.value === 'register') await registerWithPassword(email.value.trim(), password.value, confirm.value);
+    else await loginWithPassword(email.value.trim(), password.value);
+    // watchEffect above redirects once signed in
   } catch (err: any) {
     emailError.value = toMessage(err);
-    const retryAfter = Number(err?.data?.data?.retryAfter);
-    if (retryAfter > 0 && step.value === 'code') startCooldown(retryAfter);
+    if (err?.data?.statusMessage === 'EMAIL_TAKEN') switchMode('login');
+    password.value = '';
+    confirm.value = '';
   } finally {
     busy.value = false;
   }
-}
-
-async function verify() {
-  emailError.value = '';
-  busy.value = true;
-  try {
-    await verifyEmailCode(email.value.trim(), code.value);
-    // watchEffect above redirects once signed in
-  } catch (err) {
-    emailError.value = toMessage(err);
-    code.value = '';
-    codeInput.value?.focus();
-  } finally {
-    busy.value = false;
-  }
-}
-
-// Submit automatically when 6 digits are typed or pasted.
-watch(code, (value) => {
-  const digits = value.replace(/\D/g, '').slice(0, 6);
-  if (digits !== value) code.value = digits;
-  else if (digits.length === 6 && !busy.value) verify();
-});
-
-function changeEmail() {
-  step.value = 'email';
-  code.value = '';
-  devCode.value = '';
-  emailError.value = '';
 }
 
 useSeoMeta({ title: () => t('login.title'), robots: 'noindex' });
@@ -166,60 +132,93 @@ useSeoMeta({ title: () => t('login.title'), robots: 'noindex' });
           <p v-if="status && !status.googleEnabled" class="mt-2 text-center text-xs text-amber-700">{{ t('login.googleOff') }}</p>
         </div>
 
-        <!-- ===== Email + 6-digit code ===== -->
+        <!-- ===== Email + password ===== -->
         <div v-if="status?.emailLogin">
           <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-stone-400" :class="inApp && 'hidden'">
             <span class="h-px flex-1 bg-stone-200" />{{ t('login.or') }}<span class="h-px flex-1 bg-stone-200" />
           </div>
 
-          <!-- Step 1: email -->
-          <form v-if="step === 'email'" class="mt-4" @submit.prevent="sendCode">
-            <label for="login-email" class="text-sm font-bold text-stone-700">{{ t('login.emailLabel') }}</label>
-            <input
-              id="login-email"
-              v-model="email"
-              type="email"
-              required
-              inputmode="email"
-              autocomplete="email"
-              :placeholder="t('login.emailPlaceholder')"
-              class="mt-1.5 w-full rounded-full border border-stone-300 bg-white px-5 py-3 text-[15px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            />
-            <button type="submit" :disabled="busy || !email.trim()" class="btn mt-3 w-full bg-stone-900 text-white hover:bg-stone-800">
-              <AppIcon :name="busy ? 'refresh' : 'arrowRight'" class="h-5 w-5" :class="busy && 'animate-spin'" />
-              {{ busy ? t('login.sending') : t('login.sendCode') }}
+          <!-- Sign in / Create account tabs -->
+          <div class="mt-4 grid grid-cols-2 rounded-full bg-stone-100 p-1 text-sm font-bold" role="tablist">
+            <button
+              v-for="m in (['login', 'register'] as const)"
+              :key="m"
+              type="button"
+              role="tab"
+              :aria-selected="mode === m"
+              class="rounded-full py-2 transition"
+              :class="mode === m ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'"
+              @click="switchMode(m)"
+            >
+              {{ m === 'login' ? t('login.tabLogin') : t('login.tabRegister') }}
             </button>
-          </form>
+          </div>
 
-          <!-- Step 2: code -->
-          <form v-else class="mt-4" @submit.prevent="verify">
-            <p class="text-sm font-semibold text-stone-800">{{ t('login.codeSentTo', { email }) }}</p>
-            <p class="mt-0.5 text-xs text-stone-500">{{ t('login.codeHint') }}</p>
-            <p v-if="devCode" class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
-              {{ t('login.devCode', { code: devCode }) }}
-            </p>
-            <label for="login-code" class="sr-only">{{ t('login.codeLabel') }}</label>
-            <input
-              id="login-code"
-              ref="codeInput"
-              v-model="code"
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="6"
-              placeholder="••••••"
-              class="mt-3 w-full rounded-2xl border border-stone-300 bg-white py-3 text-center text-3xl font-extrabold tracking-[0.5em] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            />
-            <button type="submit" :disabled="busy || code.length !== 6" class="btn mt-3 w-full bg-brand-600 text-white hover:bg-brand-700">
-              <AppIcon :name="busy ? 'refresh' : 'check'" class="h-5 w-5" :class="busy && 'animate-spin'" />
-              {{ busy ? t('login.verifying') : t('login.verify') }}
-            </button>
-            <div class="mt-3 flex items-center justify-between text-sm">
-              <button type="button" class="font-semibold text-stone-500 hover:text-stone-800" @click="changeEmail">{{ t('login.changeEmail') }}</button>
-              <button type="button" :disabled="cooldown > 0 || busy" class="font-semibold text-brand-700 hover:underline disabled:text-stone-400 disabled:no-underline" @click="sendCode">
-                {{ cooldown > 0 ? t('login.resendIn', { s: cooldown }) : t('login.resend') }}
-              </button>
+          <form class="mt-4 space-y-3" @submit.prevent="submitEmail">
+            <div>
+              <label for="login-email" class="text-sm font-bold text-stone-700">{{ t('login.emailLabel') }}</label>
+              <input
+                id="login-email"
+                v-model="email"
+                type="email"
+                required
+                inputmode="email"
+                autocomplete="email"
+                :placeholder="t('login.emailPlaceholder')"
+                class="mt-1.5 w-full rounded-full border border-stone-300 bg-white px-5 py-3 text-[15px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              />
             </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <label for="login-password" class="text-sm font-bold text-stone-700">{{ t('login.passwordLabel') }}</label>
+                <button type="button" class="text-xs font-semibold text-stone-500 hover:text-stone-800" @click="showPassword = !showPassword">
+                  {{ showPassword ? t('login.hidePassword') : t('login.showPassword') }}
+                </button>
+              </div>
+              <input
+                id="login-password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                minlength="8"
+                :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"
+                class="mt-1.5 w-full rounded-full border border-stone-300 bg-white px-5 py-3 text-[15px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              />
+              <p v-if="mode === 'register'" class="mt-1 px-2 text-xs text-stone-500">{{ t('login.passwordHint') }}</p>
+            </div>
+
+            <div v-if="mode === 'register'">
+              <label for="login-confirm" class="text-sm font-bold text-stone-700">{{ t('login.confirmLabel') }}</label>
+              <input
+                id="login-confirm"
+                v-model="confirm"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="mt-1.5 w-full rounded-full border bg-white px-5 py-3 text-[15px] focus:outline-none focus:ring-2"
+                :class="confirm && confirm !== password ? 'border-rose-400 focus:ring-rose-500/20' : 'border-stone-300 focus:border-brand-500 focus:ring-brand-500/20'"
+              />
+              <p v-if="confirm && confirm !== password" class="mt-1 px-2 text-xs text-rose-600">{{ t('login.mismatch') }}</p>
+            </div>
+
+            <button
+              type="submit"
+              :disabled="busy || !email.trim() || password.length < 8 || (mode === 'register' && confirm !== password)"
+              class="btn w-full text-white"
+              :class="mode === 'register' ? 'bg-brand-600 hover:bg-brand-700' : 'bg-stone-900 hover:bg-stone-800'"
+            >
+              <AppIcon :name="busy ? 'refresh' : mode === 'register' ? 'sparkles' : 'arrowRight'" class="h-5 w-5" :class="busy && 'animate-spin'" />
+              {{ busy ? t('login.working') : mode === 'register' ? t('login.submitRegister') : t('login.submitLogin') }}
+            </button>
+
+            <p class="text-center text-sm text-stone-500">
+              {{ mode === 'login' ? t('login.noAccount') : t('login.haveAccount') }}
+              <button type="button" class="font-bold text-brand-700 hover:underline" @click="switchMode(mode === 'login' ? 'register' : 'login')">
+                {{ mode === 'login' ? t('login.tabRegister') : t('login.tabLogin') }}
+              </button>
+            </p>
           </form>
 
           <p v-if="emailError" role="alert" class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800 ring-1 ring-rose-200">{{ emailError }}</p>

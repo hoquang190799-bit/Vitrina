@@ -157,31 +157,86 @@ export async function renderPhoto(source: Uint8Array, opts: RenderOptions): Prom
  * DEMO MODE (no FASHN_API_KEY): 3 placeholder results with the product on a
  * colored background, so you can test the whole flow without AI cost.
  */
-export async function makeDemoPhotos(product: Uint8Array, colors: [string, string], count: number): Promise<Uint8Array[]> {
+export async function makeDemoPhotos(product: Uint8Array, background: Uint8Array, count: number): Promise<Uint8Array[]> {
   const W = 1080;
   const H = 1350;
   const results: Uint8Array[] = [];
   const src = PhotonImage.new_from_byteslice(product);
-  const fit = Math.min((W * 0.72) / src.get_width(), (H * 0.72) / src.get_height());
+  const fit = Math.min((W * 0.62) / src.get_width(), (H * 0.62) / src.get_height());
   const pw = Math.round(src.get_width() * fit);
   const ph = Math.round(src.get_height() * fit);
   const productImg = resize(src, pw, ph, TRIANGLE);
   src.free();
 
   for (let i = 0; i < count; i++) {
-    const angle = [160, 200, 120][i % 3];
-    const bgPng = await svgToPng(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-      <defs><linearGradient id="g" gradientTransform="rotate(${angle})">
-        <stop offset="0" stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/>
-      </linearGradient></defs>
-      <rect width="100%" height="100%" fill="url(#g)"/>
-      <text x="${W / 2}" y="${H - 60}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="40" fill="#000" fill-opacity="0.35">DEMO ${i + 1}/${count} · sin IA</text>
-    </svg>`);
-    const bg = PhotonImage.new_from_byteslice(bgPng);
+    const bg = coverResize(background, W, H);
     watermark(bg, productImg, BigInt(Math.round((W - pw) / 2)), BigInt(Math.round((H - ph) / 2)));
+    const label = PhotonImage.new_from_byteslice(
+      await svgToPng(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+        <rect x="${W / 2 - 230}" y="${H - 110}" width="460" height="64" rx="32" fill="#000" fill-opacity="0.45"/>
+        <text x="${W / 2}" y="${H - 66}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="34" fill="#fff">DEMO ${i + 1}/${count} · sin IA</text>
+      </svg>`)
+    );
+    watermark(bg, label, 0n, 0n);
+    label.free();
     results.push(bg.get_bytes_jpeg(90));
     bg.free();
   }
   productImg.free();
   return results;
+}
+
+/** Background photo cropped to fill W×H (center crop). */
+function coverResize(bytes: Uint8Array, W: number, H: number): PhotonImage {
+  const img = PhotonImage.new_from_byteslice(bytes);
+  const sw = img.get_width();
+  const sh = img.get_height();
+  let cw = sw;
+  let ch = sh;
+  if (sw / sh > W / H) cw = Math.round(sh * (W / H));
+  else ch = Math.round(sw / (W / H));
+  const x = Math.round((sw - cw) / 2);
+  const y = Math.round((sh - ch) / 2);
+  const cropped = crop(img, x, y, x + cw, y + ch);
+  const out = resize(cropped, W, H, TRIANGLE);
+  img.free();
+  cropped.free();
+  return out;
+}
+
+/**
+ * Places a transparent PNG cut-out of a person (from FASHN background-remove)
+ * on the chosen background, standing near the bottom, with a soft floor shadow.
+ * Output: 1080×1350 JPEG (4:5).
+ */
+export async function placeOnBackground(cutoutPng: Uint8Array, background: Uint8Array): Promise<Uint8Array> {
+  const W = 1080;
+  const H = 1350;
+  const canvas = coverResize(background, W, H);
+
+  const person = PhotonImage.new_from_byteslice(cutoutPng);
+  // Fit the person into ~92% of the height (and 90% of the width).
+  const fit = Math.min((H * 0.92) / person.get_height(), (W * 0.9) / person.get_width());
+  const pw = Math.round(person.get_width() * fit);
+  const ph = Math.round(person.get_height() * fit);
+  const scaled = resize(person, pw, ph, TRIANGLE);
+  person.free();
+  const x = Math.round((W - pw) / 2);
+  const y = H - ph - Math.round(H * 0.02);
+
+  // Soft elliptical shadow under the feet so the person doesn't look "floating".
+  const shadow = PhotonImage.new_from_byteslice(
+    await svgToPng(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+      <defs><filter id="b"><feGaussianBlur stdDeviation="18"/></filter></defs>
+      <ellipse cx="${W / 2}" cy="${y + ph - 6}" rx="${pw * 0.32}" ry="${Math.max(14, pw * 0.05)}" fill="#000" fill-opacity="0.28" filter="url(#b)"/>
+    </svg>`)
+  );
+  watermark(canvas, shadow, 0n, 0n);
+  shadow.free();
+
+  watermark(canvas, scaled, BigInt(x), BigInt(y));
+  scaled.free();
+  const jpeg = canvas.get_bytes_jpeg(90);
+  canvas.free();
+  return jpeg;
 }

@@ -42,17 +42,16 @@ export function useAccount() {
     window.location.href = '/auth/google';
   }
 
-  /** Step 1 of email sign-in: send a 6-digit code to this address. */
-  async function sendEmailCode(email: string, lang: 'es' | 'en') {
-    return $fetch<{ ok: boolean; cooldown: number; devCode?: string }>('/api/auth/email/send', {
-      method: 'POST',
-      body: { email, lang },
-    });
+  /** Create an account with email + password (signs the user in). */
+  async function registerWithPassword(email: string, password: string, confirm: string) {
+    await $fetch('/api/auth/password/register', { method: 'POST', body: { email, password, confirm } });
+    await fetchSession();
+    await refresh();
   }
 
-  /** Step 2: check the code; on success the user is signed in. */
-  async function verifyEmailCode(email: string, code: string) {
-    await $fetch('/api/auth/email/verify', { method: 'POST', body: { email, code } });
+  /** Sign in with email + password. */
+  async function loginWithPassword(email: string, password: string) {
+    await $fetch('/api/auth/password/login', { method: 'POST', body: { email, password } });
     await fetchSession();
     await refresh();
   }
@@ -63,5 +62,5 @@ export function useAccount() {
     await navigateTo('/');
   }
 
-  return { loggedIn, authUser, account, status, nextGeneration, refresh, loadStatus, signInWithGoogle, sendEmailCode, verifyEmailCode, signOut };
+  return { loggedIn, authUser, account, status, nextGeneration, refresh, loadStatus, signInWithGoogle, registerWithPassword, loginWithPassword, signOut };
 }

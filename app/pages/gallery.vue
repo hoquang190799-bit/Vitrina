@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /* "Mis fotos": every generation, newest first. Tap one to see/download it. */
-import { MODELS, SCENES } from '#shared/catalog';
 import type { Job } from '#shared/types';
 
 definePageMeta({ middleware: 'auth' });
@@ -11,10 +10,7 @@ useSeoMeta({ title: () => t('gallery.title'), robots: 'noindex' });
 const { data: jobs, pending } = await useFetch<Job[]>('/api/jobs', { default: () => [] });
 const openId = ref<string | null>(null);
 
-const label = (job: Job) =>
-  [loc(MODELS.find((m) => m.id === job.modelId)?.label ?? { es: '', en: '' }), loc(SCENES.find((s) => s.id === job.sceneId)?.label ?? { es: '', en: '' })]
-    .filter(Boolean)
-    .join(' · ');
+const label = (job: Job) => jobLabel(job, loc, t);
 
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString(lang.value === 'es' ? 'es' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

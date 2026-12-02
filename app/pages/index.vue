@@ -8,7 +8,7 @@ import { SITE } from '#shared/catalog';
 const { t, tm } = useLocale();
 const { loggedIn } = useAccount();
 
-const ctaTo = computed(() => (loggedIn.value ? '/studio' : '/login?redirect=/studio'));
+const ctaTo = computed(() => (loggedIn.value ? '/studio' : '/login?mode=register&redirect=/studio'));
 
 useSeoMeta({
   title: () => `${SITE.name} · ${t('landing.title')}`,

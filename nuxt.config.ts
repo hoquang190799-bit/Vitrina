@@ -65,6 +65,11 @@ export default defineNuxtConfig({
    * (`devOnly` also accepts the older names like SUPABASE_URL, but only in `npm run dev`.)
    */
   runtimeConfig: {
+    // Login cookie: valid 30 days. Each visit (max once a day) renews it for 30 more days
+    // (see server/api/me.get.ts), so users only sign in again after 30 days of inactivity.
+    // The password comes from NUXT_SESSION_PASSWORD.
+    session: { maxAge: 60 * 60 * 24 * 30 },
+
     // Supabase (database + photo storage). Empty = local files in .data/ (development only).
     supabaseUrl: devOnly('SUPABASE_URL'),
     supabaseSecretKey: devOnly('SUPABASE_SECRET_KEY'),

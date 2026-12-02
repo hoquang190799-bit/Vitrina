@@ -9,6 +9,7 @@
     "preview:cf": "npm run build:cf && wrangler dev",
     "deploy:cf": "npm run build:cf && wrangler deploy",
     "preview": "nuxt preview",
+    "presets:models": "node --env-file=.env scripts/generate-models.mjs",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {

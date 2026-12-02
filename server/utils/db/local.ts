@@ -7,7 +7,7 @@
  * ============================================================= */
 import type { Account, Job } from '#shared/types';
 import { fail } from '../auth';
-import type { LoginCode, Store } from '../store';
+import type { Credentials, LoginCode, Store } from '../store';
 
 interface PaymentRecord {
   paymentId: string;
@@ -25,6 +25,7 @@ const userJobsKey = (email: string) => `userjobs:${email}`;
 const imageKey = (jobId: string, i: number) => `images:${jobId}:${i}`;
 const paymentKey = (id: string) => `payments:${id}`;
 const codeKey = (email: string) => `logincodes:${email}`;
+const credKey = (email: string) => `credentials:${email}`;
 
 /** Runs account/payment changes one at a time per key (single-process lock). */
 const locks = new Map<string, Promise<unknown>>();
@@ -150,6 +151,16 @@ export function createLocalStore(): Store {
         });
         return true;
       }),
+
+    async getCredentials(email) {
+      if (!(await kv().hasItem(accountKey(email)))) return null;
+      return (await kv().getItem<Credentials>(credKey(email))) ?? { passwordHash: null, failedLogins: 0, lockedUntil: null };
+    },
+
+    async updateCredentials(email, patch) {
+      const current = (await kv().getItem<Credentials>(credKey(email))) ?? { passwordHash: null, failedLogins: 0, lockedUntil: null };
+      await kv().setItem(credKey(email), { ...current, ...patch });
+    },
 
     getLoginCode: (email) => kv().getItem<LoginCode>(codeKey(email)),
     saveLoginCode: async (code) => {

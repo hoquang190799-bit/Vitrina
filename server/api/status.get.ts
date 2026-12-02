@@ -2,7 +2,6 @@
 import type { AppStatus } from '#shared/types';
 import { demoToolsEnabled, googleEnabled } from '../utils/auth';
 import { paymentsEnabled } from '../utils/dodo';
-import { emailConfigured } from '../utils/email';
 import { fashnApiKey } from '../utils/fashn';
 import { db } from '../utils/store';
 
@@ -15,8 +14,7 @@ export default defineEventHandler((event): AppStatus => {
   }
   return {
     googleEnabled: googleEnabled(event),
-    // Email sign-in works with Resend, or in development (code shown on screen).
-    emailLogin: emailConfigured(event) || demoToolsEnabled(event),
+    emailLogin: true, // email + password sign-in is always available
     demoTools: demoToolsEnabled(event),
     aiEnabled: Boolean(fashnApiKey(event)),
     paymentsEnabled: paymentsEnabled(event),

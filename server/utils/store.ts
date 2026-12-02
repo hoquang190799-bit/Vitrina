@@ -20,6 +20,13 @@ export interface ProfileInput {
   provider?: 'google' | 'email';
 }
 
+/** Password sign-in data of an account (null passwordHash = no password, e.g. Google-only). */
+export interface Credentials {
+  passwordHash: string | null;
+  failedLogins: number;
+  lockedUntil: string | null;
+}
+
 /** An emailed sign-in code (only its hash is stored). */
 export interface LoginCode {
   email: string;
@@ -64,7 +71,11 @@ export interface Store {
   creditPayment(payment: PaymentInput): Promise<boolean>; // false = already credited
   refundPayment(paymentId: string): Promise<boolean>; // false = unknown or already refunded
 
-  /* Email sign-in codes */
+  /* Email + password */
+  getCredentials(email: string): Promise<Credentials | null>; // null = no account with this email
+  updateCredentials(email: string, patch: Partial<Credentials>): Promise<void>;
+
+  /* Email sign-in codes (kept for a future "forgot password" flow) */
   getLoginCode(email: string): Promise<LoginCode | null>;
   saveLoginCode(code: LoginCode): Promise<void>;
   deleteLoginCode(email: string): Promise<void>;

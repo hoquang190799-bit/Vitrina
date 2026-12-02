@@ -1,0 +1,72 @@
+[
+  {
+    "id": "valentina",
+    "name": "Valentina",
+    "label": { "es": "Mujer · 20s", "en": "Woman · 20s" },
+    "prompt": "Full-body fashion catalog photo of a Chilean woman in her mid 20s, long dark wavy hair, warm tan skin, natural friendly smile, wearing a fitted plain white t-shirt and slim blue jeans, white sneakers, standing straight facing the camera, arms relaxed at her sides, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "camila",
+    "name": "Camila",
+    "label": { "es": "Mujer · 20s", "en": "Woman · 20s" },
+    "prompt": "Full-body fashion catalog photo of a Latin American woman in her late 20s, shoulder-length straight brown hair, light olive skin, confident relaxed expression, wearing a fitted plain black t-shirt and straight-leg jeans, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "javiera",
+    "name": "Javiera",
+    "label": { "es": "Curvy · 30s", "en": "Curvy · 30s" },
+    "prompt": "Full-body fashion catalog photo of a curvy plus-size Chilean woman in her early 30s, curly dark hair, medium brown skin, warm smile, wearing a fitted plain white t-shirt and dark blue jeans, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "francisca",
+    "name": "Francisca",
+    "label": { "es": "Mujer · 40s", "en": "Woman · 40s" },
+    "prompt": "Full-body fashion catalog photo of an elegant Chilean woman in her mid 40s, chin-length dark brown bob haircut, light tan skin, calm confident expression, wearing a fitted plain beige t-shirt and slim black trousers, simple flats, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "antonia",
+    "name": "Antonia",
+    "label": { "es": "Mujer · 20s", "en": "Woman · 20s" },
+    "prompt": "Full-body fashion catalog photo of a young Latin American woman in her early 20s, long straight light brown hair, fair skin with light freckles, natural look, wearing a fitted plain white t-shirt and light blue jeans, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "isidora",
+    "name": "Isidora",
+    "label": { "es": "Curvy · 20s", "en": "Curvy · 20s" },
+    "prompt": "Full-body fashion catalog photo of a plus-size Latin American woman in her mid 20s, long dark hair in a low ponytail, medium tan skin, cheerful expression, wearing a fitted plain black t-shirt and black leggings, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "carmen",
+    "name": "Carmen",
+    "label": { "es": "Mujer · 50s", "en": "Woman · 50s" },
+    "prompt": "Full-body fashion catalog photo of a stylish Chilean woman in her mid 50s, short silver-grey hair, light tan skin, warm elegant smile, wearing a fitted plain white t-shirt and straight dark trousers, simple loafers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "matias",
+    "name": "Matías",
+    "label": { "es": "Hombre · 20s", "en": "Man · 20s" },
+    "prompt": "Full-body fashion catalog photo of a Chilean man in his mid 20s, short dark hair, light stubble, tan skin, relaxed friendly expression, wearing a fitted plain white t-shirt and slim blue jeans, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "benjamin",
+    "name": "Benjamín",
+    "label": { "es": "Hombre · 30s", "en": "Man · 30s" },
+    "prompt": "Full-body fashion catalog photo of a Latin American man in his early 30s, short curly black hair, medium brown skin, confident calm expression, wearing a fitted plain grey t-shirt and dark jeans, white sneakers, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  },
+  {
+    "id": "joaquin",
+    "name": "Joaquín",
+    "label": { "es": "Hombre · 40s", "en": "Man · 40s" },
+    "prompt": "Full-body fashion catalog photo of a Chilean man in his mid 40s, short dark hair with grey temples, neatly trimmed beard, light olive skin, friendly expression, wearing a fitted plain navy t-shirt and beige chinos, brown leather shoes, standing facing the camera, arms relaxed, plain light grey studio background, soft even lighting",
+    "ready": false
+  }
+]
