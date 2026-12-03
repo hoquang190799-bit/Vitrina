@@ -39,5 +39,26 @@ export function useBuyModal() {
     }
   }
 
-  return { open, buying, error, buy, manage, openBuy: () => (open.value = true), closeBuy: () => (open.value = false) };
+  /** Switch the monthly plan (upgrade charges the difference; the webhook then adds the credits). */
+  async function changePlan(packId: string) {
+    buying.value = packId;
+    error.value = '';
+    try {
+      const { upgrade } = await $fetch<{ upgrade?: boolean }>('/api/billing/change-plan', { method: 'POST', body: { packId } });
+      const account = useAccount();
+      const before = account.account.value?.credits ?? 0;
+      // The upgrade's credits arrive with Dodo's payment webhook, usually within a few seconds.
+      for (let i = 0; i < (upgrade ? 10 : 1); i++) {
+        await account.refresh();
+        if (!upgrade || (account.account.value?.credits ?? 0) > before) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    } catch (err) {
+      error.value = toMessage(err);
+    } finally {
+      buying.value = null;
+    }
+  }
+
+  return { open, buying, error, buy, manage, changePlan, openBuy: () => (open.value = true), closeBuy: () => (open.value = false) };
 }

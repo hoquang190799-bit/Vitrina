@@ -5,7 +5,7 @@ import { PACKS, PHOTOS_PER_GENERATION, type Pack } from '#shared/catalog';
 
 const props = defineProps<{ showFree?: boolean }>();
 const { t, lang } = useLocale();
-const { buy, manage, buying, error } = useBuyModal();
+const { buy, manage, changePlan, buying, error } = useBuyModal();
 const { account } = useAccount();
 
 const usd = (n: number) => `US$${n % 1 === 0 ? n : n.toFixed(2)}`;
@@ -17,6 +17,25 @@ const sub = computed(() => {
   return s && LIVE.includes(s.status) ? s : null;
 });
 const isCurrent = (p: Pack) => sub.value?.plan === p.id;
+
+// Plan switch: our own confirm dialog (what is charged today, what changes).
+const pending = ref<Pack | null>(null);
+const currentPack = computed(() => PACKS.find((x) => x.id === sub.value?.plan) ?? null);
+const isUpgrade = computed(() => !!pending.value && (!currentPack.value || pending.value.credits > currentPack.value.credits));
+async function confirmSwitch() {
+  const p = pending.value;
+  if (!p) return;
+  await changePlan(p.id);
+  if (!error.value) pending.value = null; // on error the dialog stays open and shows it
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && pending.value && !buying.value) {
+    e.stopImmediatePropagation();
+    pending.value = null;
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKey, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 const renewDate = computed(() =>
   sub.value?.renewsAt
     ? new Date(sub.value.renewsAt).toLocaleDateString(lang.value === 'en' ? 'en-US' : 'es-CL', { day: 'numeric', month: 'long' })
@@ -99,14 +118,15 @@ const renewDate = computed(() =>
           </li>
         </ul>
 
-        <!-- Monthly plan while another plan is live → change it in the portal -->
+        <!-- Monthly plan while another plan is live → switch to it (upgrade pays the difference) -->
         <button
           v-if="pack.interval === 'month' && sub"
           type="button"
-          :disabled="!!buying || isCurrent(pack)"
+          :disabled="!!buying || isCurrent(pack) || sub.status !== 'active'"
           class="btn mt-6 bg-stone-100 text-stone-900 hover:bg-stone-200 disabled:opacity-60"
-          @click="manage"
+          @click="pending = pack"
         >
+          <AppIcon v-if="buying === pack.id" name="refresh" class="h-5 w-5 animate-spin" />
           {{ isCurrent(pack) ? t('pricing.current') : t('pricing.change') }}
         </button>
         <button
@@ -124,5 +144,77 @@ const renewDate = computed(() =>
     </div>
     <p v-if="error" role="alert" class="mt-4 text-center text-sm font-medium text-rose-600">{{ error }}</p>
     <p class="mt-4 text-center text-xs text-stone-500">{{ t('pricing.taxNote') }}</p>
+
+    <!-- Confirm plan switch -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div
+          v-if="pending && currentPack"
+          class="fixed inset-0 z-60 flex items-end justify-center bg-stone-900/50 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="switch-title"
+          @click.self="!buying && (pending = null)"
+        >
+          <div class="w-full rounded-t-3xl bg-white p-6 shadow-xl sm:max-w-md sm:rounded-3xl sm:p-7">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+              <AppIcon :name="isUpgrade ? 'sparkles' : 'refresh'" class="h-6 w-6" />
+            </div>
+            <h3 id="switch-title" class="mt-4 text-xl font-extrabold">
+              {{ t('pricing.switchTitle', { plan: t(`pricing.${pending.id}`) }) }}
+            </h3>
+
+            <!-- From → to -->
+            <div class="mt-4 flex items-center gap-3 rounded-2xl bg-sand p-3 text-sm">
+              <div class="flex-1 text-center">
+                <p class="text-xs font-bold uppercase tracking-wide text-stone-500">{{ t(`pricing.${currentPack.id}`) }}</p>
+                <p class="mt-0.5 font-semibold text-stone-600">{{ t('pricing.creditsMonth', { n: currentPack.credits }) }}</p>
+              </div>
+              <span class="text-lg text-stone-400">→</span>
+              <div class="flex-1 text-center">
+                <p class="text-xs font-bold uppercase tracking-wide text-brand-700">{{ t(`pricing.${pending.id}`) }}</p>
+                <p class="mt-0.5 font-bold">{{ t('pricing.creditsMonth', { n: pending.credits }) }}</p>
+              </div>
+            </div>
+
+            <!-- What happens -->
+            <ul class="mt-4 space-y-2.5 text-sm">
+              <li class="flex gap-2.5">
+                <AppIcon name="card" class="h-5 w-5 shrink-0 text-stone-500" />
+                <span v-if="isUpgrade">
+                  {{ t('pricing.chargeToday') }}
+                  <strong>~{{ usd(pending.priceUsd - currentPack.priceUsd) }}</strong>
+                  <span class="text-stone-500"> · {{ t('pricing.savedCard') }}</span>
+                </span>
+                <span v-else>{{ t('pricing.noChargeToday') }}</span>
+              </li>
+              <li class="flex gap-2.5">
+                <AppIcon name="bolt" class="h-5 w-5 shrink-0 text-brand-600" />
+                <span v-if="isUpgrade">
+                  <strong class="text-brand-700">+{{ pending.credits - currentPack.credits }}</strong> {{ t('pricing.addedNow') }}
+                </span>
+                <span v-else>{{ t('pricing.keepCredits') }}</span>
+              </li>
+              <li class="flex gap-2.5">
+                <AppIcon name="refresh" class="h-5 w-5 shrink-0 text-stone-500" />
+                <span>{{ t('pricing.thenRenews', { date: renewDate, price: usd(pending.priceUsd) }) }}</span>
+              </li>
+            </ul>
+
+            <p v-if="error" role="alert" class="mt-4 text-sm font-medium text-rose-600">{{ error }}</p>
+
+            <div class="mt-6 grid grid-cols-2 gap-3">
+              <button type="button" class="btn bg-stone-100 text-stone-900 hover:bg-stone-200" :disabled="!!buying" @click="pending = null">
+                {{ t('pricing.cancel') }}
+              </button>
+              <button type="button" class="btn bg-brand-600 text-white hover:bg-brand-700" :disabled="!!buying" @click="confirmSwitch">
+                <AppIcon v-if="buying" name="refresh" class="h-5 w-5 animate-spin" />
+                {{ t('pricing.confirmSwitch') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>

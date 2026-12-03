@@ -17,3 +17,6 @@ gcp-key.json
 
 # Wrangler (Cloudflare) local temp files
 .wrangler
+
+# Ad videos (large files)
+marketing/*.mp4
