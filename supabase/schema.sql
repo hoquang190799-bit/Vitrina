@@ -24,6 +24,14 @@ alter table public.accounts add column if not exists password_hash text;        
 alter table public.accounts add column if not exists failed_logins integer not null default 0;
 alter table public.accounts add column if not exists locked_until  timestamptz;   -- 15 min lock after 5 wrong passwords
 
+-- Monthly plans (Dodo Payments subscriptions). One-time packs don't use these columns.
+alter table public.accounts add column if not exists dodo_customer_id       text;        -- for the "Manage plan" portal
+alter table public.accounts add column if not exists subscription_id        text;
+alter table public.accounts add column if not exists subscription_plan      text;        -- 'shop' | 'pro'
+alter table public.accounts add column if not exists subscription_status    text;        -- active | on_hold | cancelled | expired | ...
+alter table public.accounts add column if not exists subscription_renews_at timestamptz;
+alter table public.accounts add column if not exists subscription_cancel_at_period_end boolean not null default false;
+
 -- ---------- One row per "Create 3 photos" click ----------
 create table if not exists public.jobs (
   id          uuid primary key,

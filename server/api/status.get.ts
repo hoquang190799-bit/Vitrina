@@ -3,6 +3,7 @@ import type { AppStatus } from '#shared/types';
 import { demoToolsEnabled, googleEnabled } from '../utils/auth';
 import { paymentsEnabled } from '../utils/dodo';
 import { fashnApiKey } from '../utils/fashn';
+import { geminiEnabled } from '../utils/gemini';
 import { db } from '../utils/store';
 
 export default defineEventHandler((event): AppStatus => {
@@ -16,7 +17,8 @@ export default defineEventHandler((event): AppStatus => {
     googleEnabled: googleEnabled(event),
     emailLogin: true, // email + password sign-in is always available
     demoTools: demoToolsEnabled(event),
-    aiEnabled: Boolean(fashnApiKey(event)),
+    aiEnabled: geminiEnabled(event) || Boolean(fashnApiKey(event)),
+    aiProvider: geminiEnabled(event) ? 'gemini' : fashnApiKey(event) ? 'fashn' : 'demo',
     paymentsEnabled: paymentsEnabled(event),
     storage,
   };

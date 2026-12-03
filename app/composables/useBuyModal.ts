@@ -22,5 +22,22 @@ export function useBuyModal() {
     }
   }
 
-  return { open, buying, error, buy, openBuy: () => (open.value = true), closeBuy: () => (open.value = false) };
+  /** Change or cancel the monthly plan (Dodo customer portal). */
+  async function manage() {
+    buying.value = 'manage';
+    error.value = '';
+    try {
+      const { url } = await $fetch<{ url: string | null }>('/api/billing/portal', { method: 'POST', body: { lang: lang.value } });
+      if (url) window.location.href = url;
+      else {
+        await useAccount().refresh(); // demo mode: toggled locally
+        buying.value = null;
+      }
+    } catch (err) {
+      error.value = toMessage(err);
+      buying.value = null;
+    }
+  }
+
+  return { open, buying, error, buy, manage, openBuy: () => (open.value = true), closeBuy: () => (open.value = false) };
 }

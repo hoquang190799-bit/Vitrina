@@ -20,6 +20,16 @@ export interface ProfileInput {
   provider?: 'google' | 'email';
 }
 
+/** Dodo billing data of an account (server-only: never sent to the browser as-is). */
+export interface Billing {
+  customerId: string | null;
+  subscriptionId: string | null;
+  plan: string | null;
+  status: string | null;
+  renewsAt: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
 /** Password sign-in data of an account (null passwordHash = no password, e.g. Google-only). */
 export interface Credentials {
   passwordHash: string | null;
@@ -70,6 +80,11 @@ export interface Store {
   /* Payments (each Dodo payment credited exactly once) */
   creditPayment(payment: PaymentInput): Promise<boolean>; // false = already credited
   refundPayment(paymentId: string): Promise<boolean>; // false = unknown or already refunded
+
+  /* Monthly plans (Dodo subscriptions) */
+  getBilling(email: string): Promise<Billing | null>;
+  updateBilling(email: string, patch: Partial<Billing>): Promise<void>;
+  findEmailBySubscription(subscriptionId: string): Promise<string | null>;
 
   /* Email + password */
   getCredentials(email: string): Promise<Credentials | null>; // null = no account with this email

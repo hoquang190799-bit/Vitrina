@@ -20,7 +20,11 @@ export function supabaseConfigured(event?: H3Event): boolean {
 }
 
 /* ---------- Row ⇄ app object mapping (snake_case in SQL, camelCase in code) ---------- */
-type AccountRow = { email: string; credits: number; free_generation_used: boolean; created_at: string };
+type AccountRow = {
+  email: string; credits: number; free_generation_used: boolean; created_at: string;
+  dodo_customer_id?: string | null; subscription_id?: string | null; subscription_plan?: string | null;
+  subscription_status?: string | null; subscription_renews_at?: string | null; subscription_cancel_at_period_end?: boolean | null;
+};
 type JobRow = {
   id: string; email: string; status: Job['status']; model_id: string; scene_id: string; discount: number | null;
   paid: boolean; outputs: number; error_code: string | null; fashn_id: string | null; demo: boolean;
@@ -33,6 +37,15 @@ const toAccount = (r: AccountRow): Account => ({
   credits: r.credits,
   freeGenerationUsed: r.free_generation_used,
   createdAt: r.created_at,
+  subscription:
+    r.subscription_plan && r.subscription_status
+      ? {
+          plan: r.subscription_plan,
+          status: r.subscription_status,
+          renewsAt: r.subscription_renews_at ?? null,
+          cancelAtPeriodEnd: Boolean(r.subscription_cancel_at_period_end),
+        }
+      : null,
 });
 
 const toJob = (r: JobRow): Job => ({
@@ -183,6 +196,39 @@ export function createSupabaseStore(event?: H3Event): Store {
 
     async refundPayment(paymentId) {
       return Boolean(check(await sb.rpc('refund_payment', { p_payment_id: paymentId }), 'refund payment'));
+    },
+
+    async getBilling(email) {
+      const r = check(await sb.from('accounts').select('*').eq('email', email).maybeSingle(), 'get billing') as AccountRow | null;
+      if (!r) return null;
+      return {
+        customerId: r.dodo_customer_id ?? null,
+        subscriptionId: r.subscription_id ?? null,
+        plan: r.subscription_plan ?? null,
+        status: r.subscription_status ?? null,
+        renewsAt: r.subscription_renews_at ?? null,
+        cancelAtPeriodEnd: Boolean(r.subscription_cancel_at_period_end),
+      };
+    },
+
+    async updateBilling(email, patch) {
+      await ensureAccount(email);
+      const row: Record<string, unknown> = {};
+      if (patch.customerId !== undefined) row.dodo_customer_id = patch.customerId;
+      if (patch.subscriptionId !== undefined) row.subscription_id = patch.subscriptionId;
+      if (patch.plan !== undefined) row.subscription_plan = patch.plan;
+      if (patch.status !== undefined) row.subscription_status = patch.status;
+      if (patch.renewsAt !== undefined) row.subscription_renews_at = patch.renewsAt;
+      if (patch.cancelAtPeriodEnd !== undefined) row.subscription_cancel_at_period_end = patch.cancelAtPeriodEnd;
+      if (Object.keys(row).length) check(await sb.from('accounts').update(row).eq('email', email), 'update billing');
+    },
+
+    async findEmailBySubscription(subscriptionId) {
+      const r = check(
+        await sb.from('accounts').select('email').eq('subscription_id', subscriptionId).maybeSingle(),
+        'find subscription'
+      ) as { email: string } | null;
+      return r?.email ?? null;
     },
 
     async getCredentials(email) {

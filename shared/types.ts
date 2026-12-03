@@ -9,12 +9,21 @@ export interface AuthUser {
   provider: 'google' | 'email';
 }
 
+/** Monthly plan state (from Dodo subscription webhooks). */
+export interface SubscriptionInfo {
+  plan: string; // 'shop' | 'pro'
+  status: string; // 'active' | 'on_hold' | 'cancelled' | 'expired' | ...
+  renewsAt: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
 /** Account balance, stored on the server (can't be changed from the browser). */
 export interface Account {
   email: string;
   credits: number; // paid generations left (1 credit = 3 photos)
   freeGenerationUsed: boolean; // every account gets 1 free, watermarked generation
   createdAt: string;
+  subscription?: SubscriptionInfo | null;
 }
 
 export type JobStatus = 'processing' | 'completed' | 'failed';
@@ -29,7 +38,7 @@ export interface Job {
   /** '<background preset id>' · 'upload' (shop's own background photo) */
   sceneId: string;
   /** 'p2m' = AI model (product-to-model) · 'tryon' = model photo (try-on → cut out → new background) */
-  pipeline?: 'p2m' | 'tryon';
+  pipeline?: 'p2m' | 'tryon' | 'gemini';
   /** Multi-step progress for 'tryon': 'generate' → 'cutout' */
   stage?: 'generate' | 'cutout';
   cutoutIds?: string[];
@@ -52,7 +61,8 @@ export interface AppStatus {
   googleEnabled: boolean;
   emailLogin: boolean; // email + password sign-in available
   demoTools: boolean; // test credits panel (dev only)
-  aiEnabled: boolean; // FASHN key configured (otherwise demo images)
+  aiEnabled: boolean; // an AI provider is configured (otherwise demo images)
+  aiProvider: 'gemini' | 'fashn' | 'demo';
   paymentsEnabled: boolean; // Dodo Payments configured
   storage: 'supabase' | 'local' | 'missing'; // where accounts, jobs and photos are saved
 }

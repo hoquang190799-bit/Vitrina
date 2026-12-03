@@ -240,3 +240,13 @@ export async function placeOnBackground(cutoutPng: Uint8Array, background: Uint8
   canvas.free();
   return jpeg;
 }
+
+/** Re-encodes any image (e.g. the PNG Gemini returns) as JPEG to save storage. */
+export function toJpeg(input: Uint8Array, quality = 90): Uint8Array {
+  const img = PhotonImage.new_from_byteslice(input);
+  try {
+    return img.get_bytes_jpeg(quality);
+  } finally {
+    img.free();
+  }
+}

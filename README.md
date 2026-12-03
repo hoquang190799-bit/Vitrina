@@ -96,12 +96,27 @@ Làm **theo đúng thứ tự** dưới đây. Mỗi bước có ghi kết quả
 - Mỗi email chỉ gửi lại sau 60 giây, tối đa 5 lần/giờ.
 - Chỉ lưu bản băm (hash) của mã, không lưu mã gốc.
 
-### Bước 3: FASHN (AI tạo ảnh)
+### Bước 3: Google Gemini qua Vertex AI (AI tạo ảnh, ưu tiên dùng)
+
+Dùng được credit Google Cloud (kể cả Free Trial). Lưu ý: credit Free Trial **không** trả cho API key của AI Studio, nên dùng Vertex AI.
+
+1. Google Cloud Console → chọn project → **APIs & Services → Library** → bật **Vertex AI API**.
+2. **IAM & Admin → Service Accounts → Create service account** (tên ví dụ `vitrina-ai`), cấp role **Vertex AI User**.
+3. Mở service account → **Keys → Add key → Create new key → JSON** → tải file về. File này là mật khẩu: không commit, không gửi qua chat.
+4. Đặt vào `.env` (nội dung JSON trên **một dòng**, bọc trong dấu nháy đơn):
+   `NUXT_GOOGLE_CLOUD_CREDENTIALS='{"type":"service_account",...}'`
+5. Trên Cloudflare: `npx wrangler secret put NUXT_GOOGLE_CLOUD_CREDENTIALS --name hoquang190799-bit-vitrina` rồi dán nội dung JSON.
+6. Tạo 10 người mẫu catalog: `npm run presets:models`, xem lại ảnh trong `public/presets/models/`, rồi deploy.
+7. Đổi model bằng `NUXT_GEMINI_IMAGE_MODEL`, danh sách `model@vùng` thử lần lượt (mặc định Nano Banana 2 ở `global`, nếu Google báo bận thì dùng `gemini-2.5-flash-image@us-central1` giá US$0.039/ảnh). Nano Banana 2 `gemini-3.1-flash-image`, khoảng US$0.067/ảnh ≈ US$0.20/lượt 3 ảnh; `gemini-3-pro-image` = Nano Banana Pro, gấp đôi giá).
+
+Khi đã đặt Gemini thì app dùng Gemini; FASHN (Bước 3b) chỉ dùng khi không có Gemini.
+
+### Bước 3b: FASHN (AI tạo ảnh, phương án thay thế)
 
 1. Đăng ký tại [app.fashn.ai](https://app.fashn.ai), **nạp credit API** trước, rồi tạo API key ở trang `/api`.
 2. ⚠️ **Tính lãi lỗ trước khi bán:**
    - Mỗi lượt tạo = 3 ảnh = **3 credit FASHN** (chế độ `fast`). Chế độ `balanced` tốn 6 credit, `quality` tốn 9 credit.
-   - Gói Básico **US$5 = 10 lượt = 30 credit FASHN**. Lấy giá 1 credit FASHN thực tế nhân lên, trừ thêm phí Dodo, xem còn lãi không.
+   - Gói Inicial **US$9 = 8 lượt**: mỗi lượt tốn 3 credit FASHN (AI tự tạo người mẫu) hoặc 6 credit (dùng ảnh người mẫu: try-on + tách nền). Lấy giá 1 credit FASHN thực tế nhân lên, trừ thêm phí Dodo, xem còn lãi không.
    - Nếu lỗ: sửa số credit hoặc giá trong `shared/catalog.ts` (`PACKS`) **và** sửa giá sản phẩm trên Dodo cho khớp.
 3. **Thử chất lượng trước:** chạy `npm run dev` có key FASHN, tạo ảnh từ khoảng 10 ảnh quần áo thật của shop nhỏ (trải trên giường, treo móc, ánh sáng xấu). Đếm xem bao nhiêu ảnh "đăng được ngay". Đây là rủi ro lớn nhất của sản phẩm.
 4. **Kết quả cần đạt:** bấm "Crear 3 fotos" và sau khoảng 20–60 giây có 3 ảnh người mẫu thật, không còn chữ "DEMO".
@@ -111,17 +126,19 @@ Làm **theo đúng thứ tự** dưới đây. Mỗi bước có ghi kết quả
 1. Đăng ký [Dodo Payments](https://dodopayments.com) và gửi giấy tờ để được duyệt tài khoản bán hàng.
    - **Làm sớm:** việc duyệt mất vài ngày, và cần xác nhận Dodo nhận người bán cá nhân ở Việt Nam.
    - Dodo sẽ kiểm tra website có trang Điều khoản, Bảo mật, Hoàn tiền: app đã có sẵn ở `/legal/terms`, `/legal/privacy`, `/legal/refunds`.
-2. Ở **Test mode**, tạo **2 sản phẩm thanh toán 1 lần (one-time)**:
-   - "Básico": **US$5**.
-   - "Tienda": **US$15**.
-   - Giá phải khớp với `PACKS` trong `shared/catalog.ts`. Copy 2 **Product ID**.
+2. Ở **Test mode**, tạo **3 sản phẩm**:
+   - "Inicial": **One-time**, **US$9** (8 credit).
+   - "Tienda": **Subscription**, hàng tháng, **US$19** (20 credit/tháng).
+   - "Tienda Pro": **Subscription**, hàng tháng, **US$59** (70 credit/tháng).
+   - Giá phải khớp với `PACKS` trong `shared/catalog.ts`. Copy 3 **Product ID**.
+   - Bật **Customer Portal** (Settings) để khách tự đổi/hủy gói qua nút "Gestionar plan".
 3. Vào **Developer → API Keys**, tạo API key.
 4. Vào **Developer → Webhooks**, thêm endpoint (làm sau Bước 5, khi đã có domain):
    - URL: `https://<domain-của-bạn>/api/webhooks/dodo`
-   - Sự kiện: `payment.succeeded` và `refund.succeeded`
+   - Sự kiện: `payment.succeeded`, `refund.succeeded` và **tất cả** `subscription.*` (active, renewed, cancelled, expired, on_hold, failed, updated, plan_changed…)
    - Copy **Webhook secret**.
 5. Lúc đầu để `NUXT_DODO_ENVIRONMENT=test_mode`. Khi đã test xong và được duyệt live:
-   - tạo lại 2 sản phẩm và webhook ở **Live mode** (ID và key sẽ khác);
+   - tạo lại 3 sản phẩm và webhook ở **Live mode** (ID và key sẽ khác);
    - đổi sang `live_mode`.
 6. **Kết quả cần đạt (ở test mode):** mua gói bằng thẻ test của Dodo, quay về `/checkout/success`, credit tăng đúng; trong Supabase bảng `payments` có 1 dòng.
 
@@ -157,8 +174,9 @@ npm run deploy:cf
 | `NUXT_DODO_API_KEY` | API key Dodo (Secret) |
 | `NUXT_DODO_WEBHOOK_KEY` | Webhook secret Dodo (Secret) |
 | `NUXT_DODO_ENVIRONMENT` | `test_mode` (sau này đổi `live_mode`) |
-| `NUXT_DODO_PRODUCT_STARTER` | Product ID gói US$5 |
-| `NUXT_DODO_PRODUCT_PRO` | Product ID gói US$15 |
+| `NUXT_DODO_PRODUCT_STARTER` | Product ID gói 1 lần US$9 |
+| `NUXT_DODO_PRODUCT_SHOP` | Product ID gói tháng US$19 |
+| `NUXT_DODO_PRODUCT_PRO` | Product ID gói tháng US$59 |
 | `NUXT_PUBLIC_SITE_URL` | `https://<domain-của-bạn>` |
 
 - ❌ **Không** thêm `NUXT_DEMO_TOOLS` trên site thật, nếu không ai cũng tự cộng credit được.
@@ -181,7 +199,7 @@ npm run deploy:cf
    - Có giá trị nào `false` nghĩa là thiếu biến tương ứng.
 2. Đăng nhập Google bằng một Gmail mới, rồi tạo ảnh miễn phí: phải ra 3 ảnh **có watermark "MUESTRA"**.
 3. Bấm tạo lần 2: phải hiện bảng mua credit.
-4. Mua gói Básico bằng thẻ test: credit lên **10**, tạo ảnh không còn watermark.
+4. Mua gói Inicial bằng thẻ test: credit lên **8**, tạo ảnh không còn watermark.
 5. Thử trên **điện thoại**, mở link **từ trong Instagram/Facebook**: trang đăng nhập phải đưa ô **email** lên trên kèm hướng dẫn. Google chặn đăng nhập trong trình duyệt có sẵn của Instagram/Facebook, nhưng đăng nhập bằng email vẫn chạy được.
 6. Đăng nhập bằng email (mã gửi qua Resend) với **cùng** Gmail đã dùng ở bước 2: phải thấy đúng số credit cũ, vì cùng một tài khoản.
 7. Trong Supabase, xem bảng `accounts`, `jobs`, `payments` và bucket `generated` có dữ liệu.

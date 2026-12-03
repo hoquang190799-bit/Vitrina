@@ -10,3 +10,10 @@ dist
 !.env.example
 *.log
 .DS_Store
+
+# Google Cloud service account key (secret)
+gcp-key.json
+*-service-account*.json
+
+# Wrangler (Cloudflare) local temp files
+.wrangler

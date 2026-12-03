@@ -16,7 +16,7 @@ export const LEGAL: Record<'es' | 'en', Docs> = {
       sections: [
         { h: '1. El servicio', p: '{name} es una herramienta en línea que genera fotos de producto con inteligencia artificial a partir de las imágenes de prendas que subes. El servicio es operado por {legal}.' },
         { h: '2. Tu cuenta', p: 'Ingresas con tu cuenta de Google o con un código enviado a tu correo. Eres responsable de la actividad de tu cuenta y de mantener tu acceso seguro.' },
-        { h: '3. Créditos y pagos', p: 'Cada crédito permite una generación de 3 fotos. Los créditos se compran mediante pago único (sin suscripción) procesado por Dodo Payments, que actúa como vendedor registrado (merchant of record) y gestiona los impuestos aplicables. Los créditos no vencen mientras el servicio esté activo.' },
+        { h: '3. Créditos y pagos', p: 'Cada crédito permite una generación de 3 fotos. Los créditos se compran con un pack de pago único o con un plan mensual, procesados por Dodo Payments, que actúa como vendedor registrado (merchant of record) y gestiona los impuestos aplicables. Los planes mensuales se renuevan automáticamente cada mes y suman sus créditos en cada renovación; puedes cancelarlos en cualquier momento desde "Gestionar plan" y seguirán activos hasta el final del período pagado. Los créditos no vencen mientras el servicio esté activo.' },
         { h: '4. Tu contenido', p: 'Solo puedes subir imágenes de productos que te pertenecen o que tienes derecho a usar. No subas fotos de personas reales sin su consentimiento ni contenido ilegal u ofensivo.' },
         { h: '5. Fotos generadas', p: 'Puedes usar las fotos que generas para promocionar y vender tus productos (redes sociales, avisos, catálogo y sitio web). Las fotos son creadas por IA: revisa que representen fielmente tu producto antes de publicarlas. No debes usarlas para engañar a tus clientes sobre las características del producto.' },
         { h: '6. Limitación de responsabilidad', p: 'El servicio se entrega "tal cual". La IA puede producir resultados imperfectos. Si una generación falla, devolvemos el crédito automáticamente.' },
@@ -40,6 +40,7 @@ export const LEGAL: Record<'es' | 'en', Docs> = {
       sections: [
         { h: 'Generaciones fallidas', p: 'Si la IA no logra crear tus fotos, el crédito se devuelve automáticamente a tu cuenta.' },
         { h: 'Créditos sin usar', p: 'Puedes pedir el reembolso de un pack si no has usado ninguno de sus créditos, dentro de los 14 días posteriores a la compra.' },
+        { h: 'Planes mensuales', p: 'Puedes cancelar tu plan cuando quieras desde "Gestionar plan": no se te cobrará el mes siguiente. Si un cobro mensual se hizo sin que usaras ninguno de los créditos de ese mes, puedes pedir su reembolso dentro de los 14 días posteriores al cobro.' },
         { h: 'Resultados insatisfactorios', p: 'Si una generación salió con problemas claros (por ejemplo, la prenda no corresponde), escríbenos con el detalle y te devolvemos el crédito.' },
         { h: 'Cómo solicitarlo', p: 'Escribe a {email} con el correo de tu cuenta y la fecha de compra. Los reembolsos se procesan a través de Dodo Payments al mismo medio de pago.' },
       ],
@@ -52,7 +53,7 @@ export const LEGAL: Record<'es' | 'en', Docs> = {
       sections: [
         { h: '1. The service', p: '{name} is an online tool that generates AI product photos from the garment images you upload. The service is operated by {legal}.' },
         { h: '2. Your account', p: 'You sign in with your Google account or with a code sent to your email. You are responsible for activity on your account and for keeping your access secure.' },
-        { h: '3. Credits and payments', p: 'Each credit allows one generation of 3 photos. Credits are bought with a one-time payment (no subscription) processed by Dodo Payments, which acts as merchant of record and handles applicable taxes. Credits do not expire while the service is active.' },
+        { h: '3. Credits and payments', p: 'Each credit allows one generation of 3 photos. Credits are bought with a one-time pack or a monthly plan, processed by Dodo Payments, which acts as merchant of record and handles applicable taxes. Monthly plans renew automatically each month and add their credits on every renewal; you can cancel anytime from "Manage plan" and the plan stays active until the end of the paid period. Credits do not expire while the service is active.' },
         { h: '4. Your content', p: 'Only upload images of products you own or have the right to use. Do not upload photos of real people without consent, or illegal or offensive content.' },
         { h: '5. Generated photos', p: 'You may use the photos you generate to promote and sell your products (social media, ads, catalog and website). Photos are AI-generated: check that they faithfully represent your product before posting. Do not use them to mislead customers about product features.' },
         { h: '6. Limitation of liability', p: 'The service is provided "as is". AI may produce imperfect results. If a generation fails, the credit is refunded automatically.' },
@@ -76,6 +77,7 @@ export const LEGAL: Record<'es' | 'en', Docs> = {
       sections: [
         { h: 'Failed generations', p: 'If the AI can’t create your photos, the credit is returned to your account automatically.' },
         { h: 'Unused credits', p: 'You can request a refund for a pack if none of its credits have been used, within 14 days of purchase.' },
+        { h: 'Monthly plans', p: 'You can cancel your plan anytime from "Manage plan": you won’t be charged for the next month. If a monthly charge was made and you used none of that month’s credits, you can request a refund within 14 days of the charge.' },
         { h: 'Unsatisfactory results', p: 'If a generation has clear problems (for example, the garment doesn’t match), write to us with details and we will return the credit.' },
         { h: 'How to request', p: 'Write to {email} with your account email and purchase date. Refunds are processed through Dodo Payments to the original payment method.' },
       ],

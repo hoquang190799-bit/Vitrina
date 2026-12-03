@@ -10,7 +10,9 @@
  *   discount        optional 1–90 (sticker drawn later by code)
  * Returns the new Job. The browser then polls GET /api/jobs/:id.
  *
- * Two AI pipelines:
+ * AI pipelines:
+ *   'gemini' Google Gemini (if configured): garment + model photo + background → finished photo,
+ *            3 photos made right here (the request waits ~20–40 s)
  *   'p2m'   AI model  → product-to-model with the background as reference (1 step)
  *   'tryon' model photo → tryon-max → background-remove → placed on the background (2 steps)
  * ============================================================= */
@@ -19,8 +21,9 @@ import type { Job } from '#shared/types';
 import { loadPublicFile, toDataUri } from '../utils/assets';
 import { fail, requireUser } from '../utils/auth';
 import { buildPrompt, fashnApiKey, submitProductToModel, submitTryOn } from '../utils/fashn';
+import { geminiEnabled } from '../utils/gemini';
 import { makeDemoPhotos, prepareUpload } from '../utils/imaging';
-import { BACKGROUND_SLOT } from '../utils/jobs';
+import { BACKGROUND_SLOT, runGeminiJob } from '../utils/jobs';
 import { db } from '../utils/store';
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -83,6 +86,8 @@ export default defineEventHandler(async (event): Promise<Job> => {
   const discountNum = Math.round(Number(field('discount')));
   const discount = discountNum >= 1 && discountNum <= MAX_DISCOUNT ? discountNum : null;
 
+  const useGemini = geminiEnabled(event);
+
   /* ---- 2. Spend one generation (free first, then paid credits) ---- */
   const reservation = await store.reserveGeneration(user.email);
 
@@ -92,14 +97,32 @@ export default defineEventHandler(async (event): Promise<Job> => {
     status: 'processing',
     modelId: jobModelId,
     sceneId: jobBackgroundId,
-    pipeline: modelPhoto ? 'tryon' : 'p2m',
-    stage: 'generate',
+    pipeline: useGemini ? 'gemini' : modelPhoto ? 'tryon' : 'p2m',
+    stage: useGemini ? undefined : 'generate',
     discount,
     paid: reservation.paid,
     outputs: 0,
-    demo: !fashnApiKey(event),
+    demo: !useGemini && !fashnApiKey(event),
     createdAt: new Date().toISOString(),
   };
+
+  if (job.pipeline === 'gemini') {
+    /* ---- 3. Gemini: saved first (an interrupted request is cleaned up and refunded by utils/jobs.ts) ---- */
+    try {
+      await store.createJob(job);
+    } catch (err) {
+      await store.refundGeneration(user.email, reservation.paid);
+      throw err;
+    }
+    const preset = MODELS.find((m) => m.id === jobModelId);
+    return runGeminiJob(event, job, {
+      garment: garment.bytes,
+      modelPhoto,
+      background,
+      modelDescription: preset?.prompt,
+      backgroundHint: BACKGROUNDS.find((b) => b.id === jobBackgroundId)?.prompt,
+    });
+  }
 
   try {
     if (job.demo) {

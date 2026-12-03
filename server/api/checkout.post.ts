@@ -2,6 +2,7 @@
  * POST /api/checkout { packId, lang }
  * Creates a Dodo Payments checkout and returns its URL.
  * Credits are added ONLY by the webhook after the payment succeeds.
+ * Monthly plans: one active plan per account (change it via "Manage plan").
  * DEMO (no Dodo keys + demo tools on): adds the credits right away.
  * ============================================================= */
 import { packById, SITE } from '#shared/catalog';
@@ -9,15 +10,32 @@ import { demoToolsEnabled, fail, requireUser } from '../utils/auth';
 import { dodoClient, dodoConfig, paymentsEnabled } from '../utils/dodo';
 import { db } from '../utils/store';
 
+const LIVE_STATUSES = ['active', 'on_hold', 'past_due', 'pending', 'paused'];
+
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event);
   const body = await readBody<{ packId?: string; lang?: string }>(event);
   const pack = packById(String(body?.packId ?? ''));
   if (!pack) fail(400, 'BAD_PACK');
 
+  if (pack.interval === 'month') {
+    const billing = await db(event).getBilling(user.email);
+    if (billing?.status && LIVE_STATUSES.includes(billing.status)) fail(409, 'ALREADY_SUBSCRIBED');
+  }
+
   if (!paymentsEnabled(event)) {
     if (!demoToolsEnabled(event)) fail(503, 'PAYMENTS_OFF');
-    await db(event).addCredits(user.email, pack.credits); // simulated purchase for testing
+    // Simulated purchase for testing.
+    await db(event).addCredits(user.email, pack.credits);
+    if (pack.interval === 'month') {
+      await db(event).updateBilling(user.email, {
+        subscriptionId: `demo_${Date.now()}`,
+        plan: pack.id,
+        status: 'active',
+        renewsAt: new Date(Date.now() + 30 * 86400_000).toISOString(),
+        cancelAtPeriodEnd: false,
+      });
+    }
     return { url: `/checkout/success?demo=1&pack=${pack.id}` };
   }
 

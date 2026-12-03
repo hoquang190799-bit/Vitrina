@@ -28,19 +28,26 @@ export const SITE = {
  */
 export const PHOTOS_PER_GENERATION = 3;
 
-export type PackId = 'starter' | 'pro';
+export type PackId = 'starter' | 'shop' | 'pro';
 
 export interface Pack {
   id: PackId;
-  credits: number; // generations
+  credits: number; // generations per purchase (or per month for plans)
   priceUsd: number; // must match the product price you create in Dodo Payments
+  interval: 'once' | 'month'; // one-time pack or monthly subscription
   highlight?: boolean;
 }
 
-// Prices are shown in USD so the same page works in every country you advertise in.
+/**
+ * Prices in USD (works in every country you advertise in).
+ * • starter: one-time, credits never expire → easy first purchase
+ * • shop/pro: monthly subscriptions; each paid month ADDS credits (unused ones carry over)
+ * In Dodo create: 1 one-time product ($9) + 2 monthly subscription products ($19, $59).
+ */
 export const PACKS: Pack[] = [
-  { id: 'starter', credits: 10, priceUsd: 5 },
-  { id: 'pro', credits: 40, priceUsd: 15, highlight: true },
+  { id: 'starter', credits: 8, priceUsd: 9, interval: 'once' },
+  { id: 'shop', credits: 20, priceUsd: 19, interval: 'month', highlight: true },
+  { id: 'pro', credits: 70, priceUsd: 59, interval: 'month' },
 ];
 
 export const packById = (id: string) => PACKS.find((p) => p.id === id);

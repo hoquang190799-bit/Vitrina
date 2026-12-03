@@ -7,7 +7,7 @@
  * ============================================================= */
 import type { Account, Job } from '#shared/types';
 import { fail } from '../auth';
-import type { Credentials, LoginCode, Store } from '../store';
+import type { Billing, Credentials, LoginCode, Store } from '../store';
 
 interface PaymentRecord {
   paymentId: string;
@@ -26,6 +26,12 @@ const imageKey = (jobId: string, i: number) => `images:${jobId}:${i}`;
 const paymentKey = (id: string) => `payments:${id}`;
 const codeKey = (email: string) => `logincodes:${email}`;
 const credKey = (email: string) => `credentials:${email}`;
+const billingKey = (email: string) => `billing:${email}`;
+const subKey = (id: string) => `subscriptions:${id}`;
+
+const EMPTY_BILLING: Billing = {
+  customerId: null, subscriptionId: null, plan: null, status: null, renewsAt: null, cancelAtPeriodEnd: false,
+};
 
 /** Runs account/payment changes one at a time per key (single-process lock). */
 const locks = new Map<string, Promise<unknown>>();
@@ -40,7 +46,7 @@ function withLock<T>(key: string, task: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function getAccount(email: string): Promise<Account> {
+async function rawAccount(email: string): Promise<Account> {
   const existing = await kv().getItem<Account>(accountKey(email));
   if (existing) return existing;
   const fresh: Account = { email, credits: 0, freeGenerationUsed: false, createdAt: new Date().toISOString() };
@@ -48,11 +54,23 @@ async function getAccount(email: string): Promise<Account> {
   return fresh;
 }
 
-const saveAccount = (a: Account) => kv().setItem(accountKey(a.email), a);
+/** Account + its monthly plan (kept in a separate key). */
+async function getAccount(email: string): Promise<Account> {
+  const account = await rawAccount(email);
+  const b = await kv().getItem<Billing>(billingKey(email));
+  return {
+    ...account,
+    subscription: b?.plan && b.status
+      ? { plan: b.plan, status: b.status, renewsAt: b.renewsAt, cancelAtPeriodEnd: b.cancelAtPeriodEnd }
+      : null,
+  };
+}
+
+const saveAccount = ({ subscription: _s, ...a }: Account) => kv().setItem(accountKey(a.email), a);
 
 function updateAccount<T>(email: string, change: (a: Account) => T): Promise<T> {
   return withLock(`acc:${email}`, async () => {
-    const account = await getAccount(email);
+    const account = await rawAccount(email);
     const result = change(account);
     await saveAccount(account);
     return result;
@@ -151,6 +169,23 @@ export function createLocalStore(): Store {
         });
         return true;
       }),
+
+    async getBilling(email) {
+      if (!(await kv().hasItem(accountKey(email)))) return null;
+      return (await kv().getItem<Billing>(billingKey(email))) ?? { ...EMPTY_BILLING };
+    },
+
+    async updateBilling(email, patch) {
+      await withLock(`bill:${email}`, async () => {
+        await getAccount(email);
+        const current = (await kv().getItem<Billing>(billingKey(email))) ?? { ...EMPTY_BILLING };
+        const next = { ...current, ...patch };
+        await kv().setItem(billingKey(email), next);
+        if (next.subscriptionId) await kv().setItem(subKey(next.subscriptionId), email);
+      });
+    },
+
+    findEmailBySubscription: (id) => kv().getItem<string>(subKey(id)),
 
     async getCredentials(email) {
       if (!(await kv().hasItem(accountKey(email)))) return null;

@@ -20,7 +20,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       aria-labelledby="buy-title"
       @click.self="closeBuy"
     >
-      <div class="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-sand p-5 sm:max-w-2xl sm:rounded-3xl sm:p-8">
+      <div class="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-sand p-5 sm:max-w-4xl sm:rounded-3xl sm:p-8">
         <div class="flex items-start justify-between gap-4">
           <div>
             <h2 id="buy-title" class="text-2xl font-extrabold">{{ t('buy.title') }}</h2>

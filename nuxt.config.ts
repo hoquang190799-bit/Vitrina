@@ -78,14 +78,25 @@ export default defineNuxtConfig({
     resendApiKey: devOnly('RESEND_API_KEY'),
     emailFrom: 'Vitrina <onboarding@resend.dev>', // NUXT_EMAIL_FROM="Vitrina <hola@your-domain.com>"
 
+    // Google Gemini image model (preferred AI when set). See server/utils/gemini.ts.
+    // Vertex AI: NUXT_GOOGLE_CLOUD_CREDENTIALS = service account JSON (uses Google Cloud credits).
+    // Or AI Studio: NUXT_GEMINI_API_KEY.
+    googleCloudCredentials: devOnly('GOOGLE_CLOUD_CREDENTIALS'),
+    googleCloudLocation: 'global',
+    geminiApiKey: devOnly('GEMINI_API_KEY'),
+    // Models tried in order (model@location). Nano Banana 2 first, 2.5 Flash Image when it is busy.
+    geminiImageModel: 'gemini-3.1-flash-image@global,gemini-2.5-flash-image@us-central1', // NUXT_GEMINI_IMAGE_MODEL
+
+    // FASHN (used only when Gemini is not configured)
     fashnApiKey: devOnly('FASHN_API_KEY'),
     fashnGenerationMode: 'fast', // NUXT_FASHN_GENERATION_MODE: fast | balanced | quality
 
     dodoApiKey: devOnly('DODO_PAYMENTS_API_KEY'),
     dodoWebhookKey: devOnly('DODO_PAYMENTS_WEBHOOK_KEY'),
     dodoEnvironment: 'test_mode', // NUXT_DODO_ENVIRONMENT: test_mode | live_mode
-    dodoProductStarter: devOnly('DODO_PRODUCT_STARTER'),
-    dodoProductPro: devOnly('DODO_PRODUCT_PRO'),
+    dodoProductStarter: devOnly('DODO_PRODUCT_STARTER'), // one-time US$9
+    dodoProductShop: devOnly('DODO_PRODUCT_SHOP'), // monthly US$19
+    dodoProductPro: devOnly('DODO_PRODUCT_PRO'), // monthly US$59
 
     // Dev helpers (test credits panel, sign-in code shown on screen without Resend):
     // ON in dev, OFF in production (NUXT_DEMO_TOOLS=true forces it on, never do that on the real site).

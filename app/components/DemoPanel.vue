@@ -28,7 +28,7 @@ async function call(url: string, body?: object) {
     <div v-if="open" class="card mt-2 w-60 p-3 text-xs">
       <p class="font-bold">{{ t('demo.title') }}</p>
       <p class="mt-1 text-stone-500">
-        IA: {{ status.aiEnabled ? 'FASHN ✓' : 'demo (sin IA)' }} · Pagos: {{ status.paymentsEnabled ? 'Dodo ✓' : 'simulados' }} ·
+        IA: {{ status.aiEnabled ? `${status.aiProvider} ✓` : 'demo (sin IA)' }} · Pagos: {{ status.paymentsEnabled ? 'Dodo ✓' : 'simulados' }} ·
         Datos: {{ status.storage === 'supabase' ? 'Supabase ✓' : 'local' }}
       </p>
       <p v-if="account" class="mt-1 text-stone-500">
