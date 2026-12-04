@@ -113,7 +113,7 @@ add('post-05-modelos.png', `
   ${brandbar()}
   <div style="position:absolute;left:80px;top:170px">
     <div class="h1">Elige tu <em>modelo</em></div>
-    <div style="margin-top:18px;font-size:32px;color:${MUTED};font-weight:500">Mujer, hombre, curvy, +50… o usa tu propia foto.</div>
+    <div style="margin-top:18px;font-size:32px;color:${MUTED};font-weight:500">Mujer, hombre, curvy, +50… modelos creadas con IA.</div>
   </div>
   <div style="position:absolute;left:70px;right:70px;top:370px;display:grid;grid-template-columns:repeat(5,1fr);gap:22px 18px">
     ${MODELS.map(([id, name]) => `

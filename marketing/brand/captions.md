@@ -56,7 +56,7 @@ Distintas poses, el mismo vestido, listo para tu feed, tus historias y tu tienda
 ```
 Elige la modelo que va con tu clienta 💁‍♀️
 
-Mujer, hombre, curvy, +50… o sube tu propia foto de modelo.
+Mujer, hombre, curvy, +50… modelos creadas con IA, listas para lucir tu ropa.
 Tu ropa, con la persona que representa a tu marca.
 👉 vitrina.com.de
 ```

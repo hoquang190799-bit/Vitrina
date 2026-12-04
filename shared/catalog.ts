@@ -28,6 +28,10 @@ export const SITE = {
  */
 export const PHOTOS_PER_GENERATION = 3;
 
+/** Photos of real people as the model are turned off: only synthetic (AI / catalog) models.
+ *  Keeps the product clear of face-swap / likeness risks (payment provider policy). */
+export const ALLOW_MODEL_UPLOAD = false;
+
 export type PackId = 'starter' | 'shop' | 'pro';
 
 export interface Pack {

@@ -16,7 +16,7 @@
  *   'p2m'   AI model  → product-to-model with the background as reference (1 step)
  *   'tryon' model photo → tryon-max → background-remove → placed on the background (2 steps)
  * ============================================================= */
-import { BACKGROUNDS, MAX_DISCOUNT, MODELS, PHOTOS_PER_GENERATION, PRESET_MODELS, presetModelImage } from '#shared/catalog';
+import { ALLOW_MODEL_UPLOAD, BACKGROUNDS, MAX_DISCOUNT, MODELS, PHOTOS_PER_GENERATION, PRESET_MODELS, presetModelImage } from '#shared/catalog';
 import type { Job } from '#shared/types';
 import { loadPublicFile, toDataUri } from '../utils/assets';
 import { fail, requireUser } from '../utils/auth';
@@ -58,7 +58,7 @@ export default defineEventHandler(async (event): Promise<Job> => {
     if (!preset) fail(400, 'BAD_PRESET');
     modelPhoto = await loadPublicFile(event, presetModelImage(preset.id));
     jobModelId = `preset:${preset.id}`;
-  } else if (modelType === 'upload') {
+  } else if (modelType === 'upload' && ALLOW_MODEL_UPLOAD) {
     const upload = fileField('modelPhoto');
     if (!upload) fail(400, 'NO_MODEL_PHOTO');
     modelPhoto = upload.bytes;

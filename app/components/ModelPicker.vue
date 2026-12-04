@@ -7,7 +7,7 @@
  * v-model        → { type: 'ai' | 'preset' | 'upload', id }
  * v-model:file   → the uploaded model photo (Blob) or null
  * ============================================================= */
-import { MODELS, PRESET_MODELS, presetModelImage } from '#shared/catalog';
+import { ALLOW_MODEL_UPLOAD, MODELS, PRESET_MODELS, presetModelImage } from '#shared/catalog';
 import type { ModelChoice } from '#shared/types';
 
 const choice = defineModel<ModelChoice>({ required: true });
@@ -54,6 +54,7 @@ const isSelected = (type: ModelChoice['type'], id: string) => choice.value.type 
     <p class="mt-5 text-sm font-bold text-stone-600">{{ t('studio.modelCatalog') }}</p>
     <div class="no-scrollbar -mx-1 mt-2 flex gap-3 overflow-x-auto px-1 pb-1" role="radiogroup">
       <!-- Upload your own -->
+      <template v-if="ALLOW_MODEL_UPLOAD">
       <input ref="input" type="file" accept="image/*" class="sr-only" @change="onFile" />
       <button
         type="button"
@@ -71,6 +72,7 @@ const isSelected = (type: ModelChoice['type'], id: string) => choice.value.type 
         </span>
         <span class="block bg-white px-2 py-1.5 text-xs font-bold">{{ preview ? t('studio.change') : t('studio.uploadModel') }}</span>
       </button>
+      </template>
 
       <!-- Catalog -->
       <button
